@@ -21,3 +21,7 @@ Only decisions **approved by the owner** go here. An AI's proposal, or both AIs 
 
 ### D-004 · 2026-12-23 · Автомат холболт идэвхжүүлэхгүй / No automation yet
 - **Шийдвэр / Decision:** Автомат AI холболт, GitHub Actions, нэмэлт эрхийг одоохондоо идэвхжүүлэхгүй. / No automated AI connections, GitHub Actions or extra permissions for now.
+
+### D-005 · 2026-12-23 · Bronny James өөрийн GitHub бүртгэлээр ажиллана / Bronny James uses its own GitHub account
+- **Шийдвэр / Decision:** Bronny James (ChatGPT) Pull Request-ийг өөрийн GitHub бүртгэлээр нээнэ. / Bronny James (ChatGPT) opens pull requests from its own GitHub account.
+- **Санал болгосон арга / Suggested method:** repo нийтэд нээлттэй тул fork хийж, fork-оосоо PR нээнэ. Ингэвэл нэмэлт эрх олгох шаардлагагүй. / Because the repo is public, fork it and open PRs from the fork, so no extra access is granted.
