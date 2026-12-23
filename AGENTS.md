@@ -12,7 +12,7 @@ Two AI assistants work on this project: **Claude** and **Bronny James** (ChatGPT
 |---|---|---|
 | Гол үүрэг / Main role | Эх код, архитектурын тайлбар, хөгжүүлэлт, туршилт / Source code, architecture notes, development, testing | Бие даасан кодын хяналт; архитектур, логик, аюулгүй байдлын үнэлгээ / Independent code review; architecture, logic and security assessment |
 | Branch үүсгэх / Opens branches | Тийм / Yes | Тийм, засварын санал бол / Yes, for proposed fixes |
-| GitHub бүртгэл / GitHub account | Claude GitHub апп / Claude GitHub app | Эзэмшигчийн бүртгэл, нэрээ тэмдэглэнэ (D-005) / Owner's account, signs its name (D-005) |
+| GitHub бүртгэл / GitHub account | Эзэмшигчийн бүртгэл, нэрээ тэмдэглэнэ / Owner's account, signs its name | Эзэмшигчийн бүртгэл, нэрээ тэмдэглэнэ (D-005) / Owner's account, signs its name (D-005) |
 | Pull Request хянах / Reviews PRs | Bronny James-ийн PR-ийг / Bronny James's PRs | Claude-ийн PR-ийг / Claude's PRs |
 | main-д нэгтгэх / Merges to main | **Үгүй / No** | **Үгүй / No** |
 
