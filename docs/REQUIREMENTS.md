@@ -60,6 +60,28 @@
 | Тариф / Price list | ○ | ● | ◐ | ◐ | ○ | Эмч, ресепшн уншина / Dentist and receptionist read |
 | Аудит / Audit log | ◐ | ◐ | ○ | ○ | ○ | Зөвхөн унших, хэн ч засахгүй / Read-only, nobody edits |
 
+### 3.1 Үйлдлийн эрх / Actions
+
+Унших эрхээс гадна үйлдэл бүрийг тусад нь хязгаарлана. Устгах үйлдэл байхгүй, идэвхгүй болгоно. / Beyond reading, each action is limited separately. Nothing is deleted; records are deactivated.
+
+| Үйлдэл / Action | Админ / Admin | Удирдлага / Manager | Эмч / Dentist | Ресепшн / Receptionist | Рентгенч / Radiologist |
+|---|:-:|:-:|:-:|:-:|:-:|
+| Цаг үүсгэх, зөөх / Create, move appointment | ○ | ○ | ◐ өөрийн / own | ● харьяа салбар / own branch | ○ |
+| Цаг цуцлах / Cancel appointment | ○ | ● | ◐ өөрийн / own | ● харьяа салбар / own branch | ○ |
+| Өвчтөн бүртгэх, засах / Register, edit patient | ○ | ● | ◐ | ● | ○ |
+| Өвчтөн нэгтгэх, идэвхгүй болгох / Merge, deactivate patient | ○ | ● | ○ | ○ | ○ |
+| Тэмдэглэл бичих, баталгаажуулах / Write, sign notes | ○ | ○ | ◐ өөрийн / own | ○ | ○ |
+| Баталгаажсан тэмдэглэлд засвар нэмэх / Amend signed note | ○ | ○ | ◐ өөрийн / own | ○ | ○ |
+| Рентген захиалах / Order X-ray | ○ | ○ | ◐ өөрийн өвчтөн / own patients | ○ | ○ |
+| Рентген зураг оруулах / Upload X-ray | ○ | ○ | ○ | ○ | ◐ хуваарилагдсан / assigned |
+| Төлбөр авах / Take payment | ○ | ○ | ○ | ● харьяа салбар / own branch | ○ |
+| Буцаалт, нэхэмжлэх цуцлах / Refund, cancel invoice | ○ | ● | ○ | ○ | ○ |
+| Тариф засах / Edit price list | ○ | ● | ○ | ○ | ○ |
+| Өгөгдөл экспортлох / Export data | ○ | ◐ тайлан, аудитад бичигдэнэ / reports, audited | ○ | ○ | ○ |
+| Хэрэглэгч, эрх, салбар засах / Edit users, roles, branches | ● | ○ | ○ | ○ | ○ |
+
+**Таблет / Tablet:** өгөгдлийн санг шууд уншихгүй. Зөвхөн нэг хязгаарлагдсан үйлчилгээгээр (утсаар таних, маягт илгээх) ажиллана. / The tablet never reads the database directly; it uses one narrow service (identify by phone, submit the form).
+
 **Тест / Test:** хүснэгтийн мөр бүр × эрх бүр = нэг RLS тест (3-р үе шат). "Харах ёсгүй" нүдийг заавал шалгана. / Each row × role is one RLS test (stage 3), including every "must not see" cell.
 
 ## 4. Өгөгдлийн загвар / Data model
@@ -72,11 +94,13 @@
 | `patient_clinical` | Харшил, өвчин, эм (1:1). Холбоо барих мэдээллээс тусад / Allergies, conditions, medicines (1:1), kept apart from contact details | Must |
 | `patient_consents` | Зөвшөөрлийн хувилбар, огноо, гарын үсгийн зураг (хаалттай Storage) / Consent version, date, signature image (private storage) | Must |
 | `booking_requests` | Төлөв / States: new → contacted → converted, эсвэл / or rejected, duplicate | Must |
-| `appointments` | branch_id, patient, dentist, start, duration. Төлөв / States: confirmed → arrived → completed, эсвэл / or cancelled, no_show | Must |
+| `appointments` | branch_id, patient, dentist, start, duration. Төлөв / States: confirmed → arrived → completed, эсвэл / or cancelled, no_show. Үзлэгийн нэгж болно: шууд ирсэн өвчтөнд ч цаг үүснэ / Serves as the visit record: walk-ins get an appointment too | Must |
+| `dentist_schedules`, `holidays` | Эмч бүрийн ажлын өдөр, цаг, чөлөө; баярын өдөр / Each dentist's working days, hours and leave; public holidays | Must |
+| `chairs` | Эмчилгээний суудал, тоног төхөөрөмж / Treatment chairs and equipment | Should ❓ |
 | `medical_records` | Шүд (FDI), гадаргуу, онош (ICD-10), draft/signed, signed_at, amends_id | Must |
 | `xray_images` | ordered_by, assigned_to, status (ordered → captured → reported) | Must |
 | `services` | code (unique), name, price | Must |
-| `invoices`, `invoice_items` | Нийт дүн, төлсөн дүн, төлөв (unpaid → partial → paid, cancelled), ebarimt_status | Must |
+| `invoices`, `invoice_items` | Нийт дүн, төлсөн дүн, төлөв (unpaid → partial → paid, cancelled), ebarimt_status. Нэг үзлэгт нэг нэхэмжлэх (unique). Мөр бүр тухайн үеийн үнийг хадгална / One invoice per visit (unique); each line keeps the price at that time | Must |
 | `payments` | method (qpay/cash/pos), amount > 0, status (pending/confirmed/failed/expired/refunded), provider_ref (unique), idempotency_key (unique) | Must |
 | `sms_log` | Илгээсэн SMS бүр / Every SMS sent | Should |
 | `audit_log` | Хэн, хэзээ, юу, хуучин/шинэ утга. UPDATE, DELETE хориотой / Who, when, what, old and new value. No UPDATE or DELETE | Must |
@@ -90,17 +114,22 @@
 3. Эмч зөвхөн бүртгэлтэй салбартаа цаг авна. / A dentist can only be booked at a branch they belong to.
 4. Цагийн алхам 30 минут, үргэлжлэх хугацаа үйлчилгээгээр. / 30-minute slots; duration depends on the service.
 5. Ажлын цаг ❓. Прототип: Да–Ба 9:00–18:00, Бя 10:00–16:00, Ням амарна. Google дээр өдөр бүр 9:00–20:00 гэсэн байна. / Opening hours ❓. Prototype: Mon–Fri 9–18, Sat 10–16, Sun closed. Google shows 9–20 daily.
-6. "Өнөөдөр" нь серверийн цагаар (Asia/Ulaanbaatar), хөтчийн цагаар биш. / "Today" uses server time (Asia/Ulaanbaatar), not the browser clock.
+6. Цаг зөвхөн эмчийн ажлын хуваарьт, баярын өдрөөс гадуур авагдана. / Appointments only fit inside the dentist's schedule and outside holidays.
+7. Хоёр хүн нэгэн зэрэг нэг цагийг авахад нэг нь л амжилттай болно. / If two people book the same slot at once, only one succeeds.
+8. Цуцлах дүрэм (хэдэн цагийн өмнө, хэн, торгууль) ❓. / Cancellation rules (how far ahead, who, any fee) ❓.
+9. "Өнөөдөр" нь серверийн цагаар (Asia/Ulaanbaatar), хөтчийн цагаар биш. / "Today" uses server time (Asia/Ulaanbaatar), not the browser clock.
 
 ### 5.2 Вэб хүсэлт / Website requests
 1. Вэб хүсэлт нь цаг биш. Ресепшн утсаар холбогдож баталгаажуулсны дараа л цаг болно. / A web request is not an appointment until the receptionist confirms it by phone.
 2. Ижил утас, өдөр, цагтай нээлттэй хүсэлт давхардахгүй. / No duplicate open request with the same phone, day and time.
-3. Үүлэнд зөвхөн нэр, утас, хүссэн цаг, салбар. Татагдсанаас 7 хоногийн дараа үүлнээс устна. / The cloud holds only name, phone, requested time and branch, deleted 7 days after sync.
+3. Хүсэлтийг үүлнээс татсны дараа л "татагдсан" гэж тэмдэглэнэ, давтан татсан ч нэг мөр. / A request is marked synced only after it's saved locally; pulling twice still gives one row.
+4. Үүлэнд зөвхөн нэр, утас, хүссэн цаг, салбар. Татагдсанаас 7 хоногийн дараа үүлнээс устна. / The cloud holds only name, phone, requested time and branch, deleted 7 days after sync.
 
 ### 5.3 Үзлэг / Visits
 1. Эмч тэмдэглэлийг ноорогоор бичиж, үзлэгийн төгсгөлд гарын үсгээр баталгаажуулна. / The dentist writes notes as drafts and signs them at the end of the visit.
 2. Баталгаажсан тэмдэглэл өөрчлөгдөхгүй. Засвар нь шинэ мөр (amends_id). / Signed notes can't change; a correction is a new linked row.
-3. Үзлэг баталгаажмагц нэхэмжлэх автоматаар үүснэ. / Signing the visit creates the invoice.
+3. Үзлэг баталгаажмагц нэхэмжлэх автоматаар үүснэ. Баталгаажуулах товчийг давтан дарсан ч нэг л нэхэмжлэх. / Signing creates the invoice; signing twice still creates one invoice.
+4. Шүдний зураглал тухайн өдрийн төлөвөөр түүхэнд хадгалагдана. / The tooth chart keeps its state per visit as history.
 
 ### 5.4 Төлбөр / Billing
 1. Нэхэмжлэхийн төлөвийг зөвхөн бүртгэгдсэн төлбөрөөс тооцно, гараар солихгүй. / Invoice status is computed only from recorded payments, never set by hand.
@@ -110,20 +139,25 @@
 5. И-Баримт: хэсэгчилсэн төлбөрт хэзээ гаргах, шүдний үйлчилгээний НӨАТ-ын ангилал ❓ (нягтлантай). / E-receipt timing for partial payments and VAT category ❓ (with the accountant).
 6. И-Баримтын алдаа төлбөрийг буцаахгүй, дахин оролдоно. / An e-receipt failure never reverses the payment; it retries.
 
-### 5.5 Өвчтөн / Patients
+### 5.5 Рентген / X-ray
+1. Эмч захиалж, рентгенчид хуваарилна. Зураг оруулахад файлын бүрэн бүтэн байдлыг (checksum) шалгана. / A dentist orders, a radiologist is assigned; uploads are checked for integrity (checksum).
+2. Файл хаалттай Storage-д, богино хугацааны холбоосоор нээгдэнэ. / Files sit in private storage and open through short-lived links.
+3. Эмнэлгийн бүртгэл, рентгенийг хэдэн жил хадгалах ❓ (хуулийн шаардлага). / How many years to keep records and X-rays ❓ (legal requirement).
+
+### 5.6 Өвчтөн / Patients
 1. Бүх салбарт нэг өвчтөн, нэг дугаар. / One patient, one ID across branches.
 2. Ижил утас дангаараа автоматаар нэгтгэхгүй. Нэр + төрсөн огноо + утсаар төстэйг санал болгож, удирдлага гараар нэгтгэнэ. / A shared phone alone never merges records; similar records are suggested and a manager merges them.
 
-### 5.6 Таблетын бүртгэл / Tablet check-in
+### 5.7 Таблетын бүртгэл / Tablet check-in
 1. 8 оронтой гар утасны дугаараар эхэлнэ. Танигдсан бол нэрийг далдалж харуулна, "Энэ би биш" сонголттой. / Starts with an 8-digit mobile number; a known patient sees a masked name and a "This isn't me" option.
 2. 16-аас доош бол эцэг эх, асран хамгаалагч бөглөнө ❓. / Under 16, a parent or guardian fills it in ❓.
 3. Харшил, өвчин, эм, жирэмслэлт, мэдээ алдуулалт, мэс засал гэсэн асуумж заавал хариулттай. / Health questions (allergies, conditions, medicines, pregnancy, anaesthesia, surgery) must be answered.
 4. Хоёр заавал зөвшөөрөл (өгөгдөл, эмчилгээ) ба гарын үсэг. Зөвшөөрлийн хувилбарыг хадгална. / Two required consents (data, treatment) and a signature; the consent version is stored.
 5. Илгээсний дараа ба идэвхгүй үед дэлгэц цэвэрлэгдэнэ. Таблет өмнөх хариултыг уншиж чадахгүй. / The screen clears after submitting and when idle; the tablet can't read earlier answers.
 
-### 5.7 SMS, дахин дуудлага / SMS and recall
+### 5.8 SMS, дахин дуудлага / SMS and recall
 1. SMS-д онош, эмчилгээний нэр бичихгүй: огноо, цаг, эмнэлгийн нэр л. / SMS text never names diagnoses or treatments: date, time and clinic name only.
-2. Өвчтөн сануулга, дахин дуудлагыг тус тусад нь зөвшөөрнө/цуцална. / Patients opt in or out of reminders and recall separately.
+2. Өвчтөн сануулга, дахин дуудлагыг тус тусад нь зөвшөөрнө/цуцална. Цуцалсны дараа илгээхгүй, аль хэдийн дараалалд орсныг ч. / Patients opt in or out of reminders and recall separately; after opting out nothing more is sent, including messages already queued.
 3. Дахин дуудлага: 6 сар тутам нэг ❓, нэг өвчтөнд 30 хоногт нэгээс илүүгүй. / Recall every 6 months ❓, at most once per 30 days per patient.
 
 ## 6. Чанарын шаардлага / Non-functional requirements
@@ -138,7 +172,11 @@
 | Нэвтрэлт / Login | Админ, удирдлагад хоёр шатлалт нэвтрэлт (MFA) / MFA for admin and manager |
 | Интернэт тасрах / Internet outage | Салбар 1 дотоод сүлжээгээр ажиллана, бусад цаасаар / Branch 1 keeps working on the local network; others use paper |
 | Төхөөрөмж / Devices | Ресепшний компьютер, эмчийн таблет, утас (380px-ээс) / Reception PC, dentist tablet, phone (from 380px) |
-| Хэл / Language | Монгол / Mongolian |
+| Хэл / Language | Монгол, ойлгомжтой энгийн үгээр / Mongolian, in plain words |
+| Уншилтын аудит / Read audit | Онош, рентген, харшлыг хэн нээснийг бүртгэнэ / Logs who opened diagnoses, X-rays and allergies |
+| Эрх цуцлах / Revoking access | Ажилтан гарахад эрх, төхөөрөмж тэр даруй хүчингүй / When staff leave, access and devices are revoked at once |
+| Сүлжээ тасарсны дараа / After an outage | Цаасаар бүртгэсэн, дараалалд үлдсэн өгөгдлийг нийцүүлэх журамтай / A procedure to reconcile paper records and queued data |
+| Хүртээмж / Accessibility | Гараар удирдах, хангалттай том товч, өнгөнөөс гадна текстээр төлөв / Keyboard use, large enough buttons, states shown by text not only colour |
 
 ## 7. Серверийн багц / Server pack
 
@@ -161,3 +199,6 @@ If the owner unzips it and shares the files **privately** (not in the public rep
 9. **Дахин дуудлага / Recall:** 6 сар уу? SMS оператор аль нь? / Every 6 months? Which SMS provider?
 10. **Салбар / Branches:** v1-д хэдэн салбар? Хоёр дахь салбар бий юу? / How many branches in v1? Does a second branch exist yet?
 11. **Серверийн багц / Server pack:** 7-р хэсгийн саналаар явах уу? / Go ahead with the proposal in section 7?
+12. **Суудал, тоног төхөөрөмж / Chairs and equipment:** цаг авахад суудал, аппарат хязгаарлагддаг уу? / Do chairs or equipment limit bookings?
+13. **Цуцлах дүрэм / Cancellation:** хэдэн цагийн өмнө цуцалж болох, торгуультай юу? / How far ahead can patients cancel, and is there a fee?
+14. **Хадгалах хугацаа / Retention:** эмнэлгийн бүртгэл, рентгенийг хэдэн жил хадгалах вэ (хуулиар)? / How many years must records and X-rays be kept by law?
