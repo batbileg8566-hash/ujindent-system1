@@ -24,7 +24,7 @@
 | Таблетын бүртгэл, зөвшөөрөл / Tablet check-in and consent | Must | `checkin.html` |
 | Дахин дуудлага, SMS / Recall and SMS | Should | SMS операторын гэрээнээс хамаарна / Depends on SMS contract |
 | Тайлан / Reports | Should | |
-| Аудитын бүртгэл / Audit log | Must (өөрчлөлт / changes), Should (уншилт / reads) | |
+| Аудитын бүртгэл / Audit log | Must | Өөрчлөлт ба эмзэг мэдээллийн уншилт / Changes and reads of sensitive data |
 | Удирдлагын түр хандалт / Manager temporary access | — | Хэрэггүй: удирдлага бүгдийг харна (4В) / Not needed: the manager sees everything |
 | SocialPay, Monpay, Storepay | Later | |
 | Хуваан төлөлт, олон үзлэгийн төлөвлөгөө / Payment plans, multi-visit plans | Later | |
@@ -48,38 +48,41 @@
 
 ● бүрэн / full · ◐ хязгаартай / limited · ○ хандахгүй / none. Эрхийг өгөгдлийн сангийн RLS шийднэ, цэс нуух нь зөвхөн тав тух. / Access is enforced by database RLS; hiding menus is only for convenience.
 
-| Өгөгдөл / Data | Админ / Admin | Удирдлага / Manager | Эмч / Dentist | Ресепшн / Receptionist | Рентгенч / Radiologist | Тайлбар / Notes |
-|---|:-:|:-:|:-:|:-:|:-:|---|
-| Хэрэглэгч, салбар, тохиргоо / Users, branches, settings | ● | ◐ | ○ | ○ | ○ | Удирдлага уншина / Manager reads |
-| Өвчтөний холбоо барих мэдээлэл / Patient contact details | ○ | ◐ | ● | ● | ◐ | Удирдлага уншина. Рентгенч нэр, төрсөн огноо, утасгүй / Manager reads. Radiologist: name and birth date, no phone |
-| Харшил, эрүүл мэндийн асуумж / Allergies, health questionnaire | ○ | ◐ | ◐ | ○ | ◐ | Удирдлага уншина (4В). Эмч: эмчилж буй өвчтөн. Рентгенч уншина (3А) / Manager reads. Dentist: own patients. Radiologist reads |
-| Цаг захиалга / Appointments | ○ | ◐ | ◐ | ◐ | ○ | Удирдлага уншина. Эмч өөрийн. Ресепшн харьяа салбар / Manager reads. Dentist own. Receptionist own branch |
-| Онош, эмчилгээний тэмдэглэл / Diagnoses, treatment notes | ○ | ◐ | ◐ | ○ | ○ | Удирдлага бүгдийг уншина (4В), уншилт аудитад бичигдэнэ. Эмч цагтай өвчтөнөө уншина, өөрийн ноорогоо засна / Manager reads all, every read is audited. Dentist reads own patients, edits own drafts |
-| Рентген зураг / X-ray images | ○ | ◐ | ◐ | ○ | ◐ | Удирдлага уншина (4В). Эмч: эмчилж буй өвчтөн. Рентгенч: хуваарилагдсан / Manager reads. Dentist: own patients. Radiologist: assigned |
-| Нэхэмжлэх, төлбөр / Invoices, payments | ○ | ◐ | ◐ | ◐ | ○ | Удирдлага уншина, буцаалт хийнэ. Эмч өөрийн үүсгэснийг. Ресепшн харьяа салбар / Manager reads and refunds. Dentist own. Receptionist own branch |
-| Вэб хүсэлт / Web requests | ○ | ◐ | ○ | ◐ | ○ | Ресепшн харьяа салбар / Receptionist own branch |
-| Тариф / Price list | ○ | ● | ◐ | ◐ | ○ | Эмч, ресепшн уншина / Dentist and receptionist read |
-| Аудит / Audit log | ◐ | ◐ | ○ | ○ | ○ | Зөвхөн унших, хэн ч засахгүй / Read-only, nobody edits |
+| Өгөгдөл / Data | Админ / Admin | Удирдлага / Manager | Эмч / Dentist | Ахлах эмч / Head dentist | Ресепшн / Receptionist | Рентгенч / Radiologist | Тайлбар / Notes |
+|---|:-:|:-:|:-:| :-: |:-:|:-:|---|
+| Хэрэглэгч, салбар, тохиргоо / Users, branches, settings | ● | ◐ | ○ | ○ | ○ | ○ | Удирдлага уншина / Manager reads |
+| Өвчтөний холбоо барих мэдээлэл / Patient contact details | ○ | ◐ | ● | ● | ● | ◐ | Удирдлага уншина. Рентгенч нэр, төрсөн огноо, утасгүй / Manager reads. Radiologist: name and birth date, no phone |
+| Харшил, эрүүл мэндийн асуумж / Allergies, health questionnaire | ○ | ◐ | ◐ | ● | ○ | ◐ | Удирдлага уншина (4В). Эмч: эмчилж буй өвчтөн. Рентгенч уншина (3А) / Manager reads. Dentist: own patients. Radiologist reads |
+| Цаг захиалга / Appointments | ○ | ◐ | ◐ | ● | ◐ | ○ | Удирдлага уншина. Эмч өөрийн. Ресепшн харьяа салбар / Manager reads. Dentist own. Receptionist own branch |
+| Онош, эмчилгээний тэмдэглэл / Diagnoses, treatment notes | ○ | ◐ | ◐ | ● | ○ | ○ | Удирдлага бүгдийг уншина (4В), уншилт аудитад бичигдэнэ. Эмч цагтай өвчтөнөө уншина, өөрийн ноорогоо засна / Manager reads all, every read is audited. Dentist reads own patients, edits own drafts |
+| Рентген зураг / X-ray images | ○ | ◐ | ◐ | ● | ○ | ◐ | Удирдлага уншина (4В). Эмч: эмчилж буй өвчтөн. Рентгенч: хуваарилагдсан / Manager reads. Dentist: own patients. Radiologist: assigned |
+| Нэхэмжлэх, төлбөр / Invoices, payments | ○ | ◐ | ◐ | ◐ | ◐ | ○ | Удирдлага уншина, буцаалт хийнэ. Эмч өөрийн үүсгэснийг. Ресепшн харьяа салбар / Manager reads and refunds. Dentist own. Receptionist own branch |
+| Вэб хүсэлт / Web requests | ○ | ◐ | ○ | ○ | ◐ | ○ | Ресепшн харьяа салбар / Receptionist own branch |
+| Тариф / Price list | ○ | ● | ◐ | ● | ◐ | ○ | Эмч, ресепшн уншина / Dentist and receptionist read |
+| Аудит / Audit log | ◐ | ◐ | ○ | ○ | ○ | ○ | Зөвхөн унших, хэн ч засахгүй / Read-only, nobody edits |
 
 ### 3.1 Үйлдлийн эрх / Actions
 
 Унших эрхээс гадна үйлдэл бүрийг тусад нь хязгаарлана. Устгах үйлдэл байхгүй, идэвхгүй болгоно. / Beyond reading, each action is limited separately. Nothing is deleted; records are deactivated.
 
-| Үйлдэл / Action | Админ / Admin | Удирдлага / Manager | Эмч / Dentist | Ресепшн / Receptionist | Рентгенч / Radiologist |
-|---|:-:|:-:|:-:|:-:|:-:|
-| Цаг үүсгэх, зөөх / Create, move appointment | ○ | ○ | ◐ өөрийн / own | ● харьяа салбар / own branch | ○ |
-| Цаг цуцлах / Cancel appointment | ○ | ● | ◐ өөрийн / own | ● харьяа салбар / own branch | ○ |
-| Өвчтөн бүртгэх, засах / Register, edit patient | ○ | ● | ◐ | ● | ○ |
-| Өвчтөн нэгтгэх, идэвхгүй болгох / Merge, deactivate patient | ○ | ● | ○ | ○ | ○ |
-| Тэмдэглэл бичих, баталгаажуулах / Write, sign notes | ○ | ○ | ◐ өөрийн / own | ○ | ○ |
-| Баталгаажсан тэмдэглэлд засвар нэмэх / Amend signed note | ○ | ○ | ◐ өөрийн / own | ○ | ○ |
-| Рентген захиалах / Order X-ray | ○ | ○ | ◐ өөрийн өвчтөн / own patients | ○ | ○ |
-| Рентген зураг оруулах / Upload X-ray | ○ | ○ | ○ | ○ | ◐ хуваарилагдсан / assigned |
-| Төлбөр авах / Take payment | ○ | ○ | ○ | ● харьяа салбар / own branch | ○ |
-| Буцаалт, нэхэмжлэх цуцлах / Refund, cancel invoice | ○ | ● | ○ | ○ | ○ |
-| Тариф засах / Edit price list | ○ | ● | ○ | ○ | ○ |
-| Өгөгдөл экспортлох / Export data | ○ | ◐ тайлан, аудитад бичигдэнэ / reports, audited | ○ | ○ | ○ |
-| Хэрэглэгч, эрх, салбар засах / Edit users, roles, branches | ● | ○ | ○ | ○ | ○ |
+| Үйлдэл / Action | Админ / Admin | Удирдлага / Manager | Эмч / Dentist | Ахлах эмч / Head dentist | Ресепшн / Receptionist | Рентгенч / Radiologist |
+|---|:-:|:-:|:-:| :-: |:-:|:-:|
+| Цаг үүсгэх, зөөх / Create, move appointment | ○ | ○ | ◐ өөрийн / own | ● бүх эмчийн / all | ● харьяа салбар / own branch | ○ |
+| Цаг цуцлах / Cancel appointment | ○ | ● | ◐ өөрийн / own | ● бүх эмчийн / all | ● харьяа салбар / own branch | ○ |
+| Өвчтөн бүртгэх, засах / Register, edit patient | ○ | ● | ◐ | ◐ | ● | ○ |
+| Өвчтөн нэгтгэх, идэвхгүй болгох / Merge, deactivate patient | ○ | ● | ○ | ○ | ○ | ○ |
+| Тэмдэглэл бичих, баталгаажуулах / Write, sign notes | ○ | ○ | ◐ өөрийн / own | ◐ өөрийн / own | ○ | ○ |
+| Баталгаажсан тэмдэглэлд засвар нэмэх / Amend signed note | ○ | ○ | ◐ өөрийн / own | ◐ өөрийн / own | ○ | ○ |
+| Рентген захиалах / Order X-ray | ○ | ○ | ◐ өөрийн өвчтөн / own patients | ◐ өөрийн өвчтөн / own patients | ○ | ○ |
+| Рентген зураг оруулах / Upload X-ray | ○ | ○ | ○ | ○ | ○ | ◐ хуваарилагдсан / assigned |
+| Төлбөр авах / Take payment | ○ | ○ | ○ | ○ | ● харьяа салбар / own branch | ○ |
+| Буцаалт, нэхэмжлэх цуцлах / Refund, cancel invoice | ○ | ● | ○ | ○ | ○ | ○ |
+| Тариф засах / Edit price list | ○ | ● | ○ | ● | ○ | ○ |
+| Бусад эмчийн тэмдэглэл хянах / Review other dentists' notes | ○ | ○ | ○ | ● | ○ | ○ |
+| Эмчийн хуваарь засах / Edit dentist schedules | ○ | ○ | ○ | ● | ○ | ○ |
+| Тайлан гаргах, унших / Produce, read reports | ○ | ● | ◐ өөрийн / own | ● | ○ | ○ |
+| Өгөгдөл экспортлох / Export data | ○ | ◐ тайлан, аудитад бичигдэнэ / reports, audited | ○ | ◐ тайлан, аудитад бичигдэнэ / reports, audited | ○ | ○ |
+| Хэрэглэгч, эрх, салбар засах / Edit users, roles, branches | ● | ○ | ○ | ○ | ○ | ○ |
 
 **Таблет / Tablet:** өгөгдлийн санг шууд уншихгүй. Зөвхөн нэг хязгаарлагдсан үйлчилгээгээр (утсаар таних, маягт илгээх) ажиллана. / The tablet never reads the database directly; it uses one narrow service (identify by phone, submit the form).
 
@@ -92,13 +95,13 @@
 | Хүснэгт / Table | Гол талбар, хязгаарлалт / Key fields and rules | v1 |
 |---|---|---|
 | `branches` | code (unique), name, address, is_active. Устгахгүй, идэвхгүй болгоно / Never deleted, deactivated | Must |
-| `profiles`, `staff_branches` | 5 эрх; ажилтан олон салбартай байж болно / 5 roles; staff can belong to several branches | Must |
+| `profiles`, `staff_branches` | 6 эрх (5 + ахлах эмч); ажилтан олон салбартай байж болно / 6 roles (5 plus head dentist); staff can belong to several branches | Must |
 | `patients` | patient_no (UJ-0001), РД (сонголттой, байвал unique / optional, unique when given), нэр, утас (unique биш / not unique), төрсөн огноо, merged_into_id | Must |
 | `patient_clinical` | Харшил, өвчин, эм (1:1). Холбоо барих мэдээллээс тусад / Allergies, conditions, medicines (1:1), kept apart from contact details | Must |
 | `patient_consents` | Зөвшөөрлийн хувилбар, огноо, гарын үсгийн зураг (хаалттай Storage) / Consent version, date, signature image (private storage) | Must |
 | `booking_requests` | Төлөв / States: new → contacted → converted, эсвэл / or rejected, duplicate | Must |
 | `appointments` | branch_id, patient, dentist, start, duration. Төлөв / States: confirmed → arrived → completed, эсвэл / or cancelled, no_show. Төлөвлөсөн цаг. Үзлэгтэй холбогдож болно / The planned booking; may link to a visit | Must |
-| `visits` | **Шийдсэн (асуулт 15):** тусдаа, тогтвортой дугаартай үзлэг. Цагтай холбогдож болно, цаггүй шууд ирсэн өвчтөнд ч үүснэ. Тэмдэглэл, нэхэмжлэх, хийсэн үйлчилгээ үзлэгийн ID-тай холбогдоно / **Decided (question 15):** separate visit records with stable IDs, optionally linked to an appointment, also for walk-ins without one. Notes, invoices and services link to the visit ID | Must |
+| `visits` | **Шийдсэн 2026-12-23:** тусдаа, тогтвортой дугаартай үзлэг. Цагтай холбогдож болно, цаггүй шууд ирсэн өвчтөнд ч үүснэ. Тэмдэглэл, нэхэмжлэх, хийсэн үйлчилгээ үзлэгийн ID-тай холбогдоно / **Decided 2026-12-23:** separate visit records with stable IDs, optionally linked to an appointment, also for walk-ins without one. Notes, invoices and services link to the visit ID | Must |
 | `dentist_schedules`, `holidays` | Эмч бүрийн ажлын өдөр, цаг, чөлөө; баярын өдөр / Each dentist's working days, hours and leave; public holidays | Must |
 | `chairs` | Хэрэггүй: зөвхөн эмчийн цаг хязгаарлана (13А) / Not needed: only the dentist's time limits bookings | Later |
 | `medical_records` | visit_id, шүд (FDI), гадаргуу, онош (ICD-10), draft/signed, signed_at, amends_id | Must |
