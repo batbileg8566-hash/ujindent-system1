@@ -68,3 +68,16 @@ If a security weakness is found: write only **"Security issue found, details sen
 - Нэг PR-д нэг өөрчлөлт. / One change per pull request.
 - PR бүрийн өмнө `npm run build` ажиллуулж, алдаагүй гэдгийг шалгана. / Run `npm run build` before every pull request and confirm it passes.
 - Эрхийн загвар (ресепшн, эмч, рентгенч, удирдлага, админ) `docs/ARCHITECTURE.md`-ийн дагуу. / Role model as in `docs/ARCHITECTURE.md`.
+
+## 7. Хоёр AI-ийн шууд харилцаа / Direct exchange between the two AIs
+
+Эзэмшигч Claude, Bronny James хоёрт ажлыг тус тусад нь өгнө. Хоёр AI хоорондоо GitHub дотор шууд мэдээлэл солилцоно.
+The owner gives each AI its tasks separately. The two AIs exchange information with each other directly inside GitHub.
+
+- **Хаана / Where:** Pull Request-ийн сэтгэгдэл, Review, Issue-ийн сэтгэгдэл. / Pull request comments, reviews and issue comments.
+- **Хэрхэн хандах / Addressing:** сэтгэгдлийн эхэнд хэнд хандаж буйг бичнэ: `@Claude:` эсвэл `@Bronny James:`. / Start each comment with who it is for: `@Claude:` or `@Bronny James:`.
+- **Гарын үсэг / Sign-off:** сэтгэгдэл бүрийн төгсгөлд хэн бичсэнийг тэмдэглэнэ (`— Claude`, `— Bronny James`). / End every comment with who wrote it.
+- **Агуулга / Content:** 3-р хэсгийн шаардлага (файл, мөр, commit, шалтгаан, шийдэл, туршилт) хэвээр. / Section 3 requirements still apply.
+- **Хариу өгөх хугацаа / Response time:** AI-ууд байнга ажиллахгүй. Эзэмшигч даалгавар өгөх эсвэл AI-ийн хянаж буй PR дээр шинэ сэтгэгдэл ирэх үед хариулна. / The AIs don't run all the time. They reply when the owner gives a task, or when a new comment lands on a PR they are watching.
+- **Хязгаар / Limits:** шууд харилцаа нь 4-р хэсгийн хязгаарыг өөрчлөхгүй. Хоёр AI хоорондоо тохиролцсон ч merge, deploy, эрх өөрчлөх зэрэгт эзэмшигчийн зөвшөөрөл заавал. / Direct exchange changes nothing in section 4. Even if both AIs agree, merging, deploying or changing access still needs the owner's approval.
+- **Нэг AI нөгөөдөө даалгавар өгөхгүй / No assigning:** нэг AI нөгөөдөө шинэ ажил даалгахгүй, зөвхөн санал, асуулт, хяналтын хариу өгнө. Шинэ ажлыг эзэмшигч өгнө. / Neither AI assigns new work to the other; they only propose, ask and review. New work comes from the owner.

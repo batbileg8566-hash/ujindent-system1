@@ -25,3 +25,7 @@ Only decisions **approved by the owner** go here. An AI's proposal, or both AIs 
 ### D-005 · 2026-12-23 · Bronny James өөрийн GitHub бүртгэлээр ажиллана / Bronny James uses its own GitHub account
 - **Шийдвэр / Decision:** Bronny James (ChatGPT) Pull Request-ийг өөрийн GitHub бүртгэлээр нээнэ. / Bronny James (ChatGPT) opens pull requests from its own GitHub account.
 - **Санал болгосон арга / Suggested method:** repo нийтэд нээлттэй тул fork хийж, fork-оосоо PR нээнэ. Ингэвэл нэмэлт эрх олгох шаардлагагүй. / Because the repo is public, fork it and open PRs from the fork, so no extra access is granted.
+
+### D-006 · 2026-12-23 · Хоёр AI GitHub дотор шууд харилцана / The two AIs talk directly in GitHub
+- **Шийдвэр / Decision:** Claude, Bronny James хоёр PR, Issue-ийн сэтгэгдлээр шууд мэдээлэл солилцоно. Эзэмшигч ажлыг тус тусад нь өгнө. / Claude and Bronny James exchange information directly through PR and issue comments. The owner gives each its tasks separately.
+- **Дүрэм / Rules:** [../AGENTS.md](../AGENTS.md), 7-р хэсэг / section 7

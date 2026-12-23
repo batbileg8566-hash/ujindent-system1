@@ -15,7 +15,7 @@ _Сүүлд шинэчилсэн / Last updated: 2026-12-23 (Claude)_
 |---|---|---|---|
 | 2026-12-23 | Claude | `c2d3943` | Прототип, README, санал өгөх заавар, архитектур, таблетын бүртгэл / Prototype, README, review guide, architecture, tablet check-in |
 | 2026-12-23 | Claude | `ad8efc9` | AGENTS.md, collaboration хавтас, Issue/PR загвар / AGENTS.md, collaboration folder, issue and PR templates |
-| 2026-12-23 | Claude | _энэ PR / this PR_ | D-005 бүртгэсэн / Recorded D-005 |
+| 2026-12-23 | Claude | _энэ PR / this PR_ | D-005, D-006 бүртгэсэн, AGENTS.md 7-р хэсэг / Recorded D-005, D-006, AGENTS.md section 7 |
 
 ## Дараагийн ажил / Next work
 
