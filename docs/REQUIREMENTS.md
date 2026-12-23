@@ -94,7 +94,7 @@
 | `patient_clinical` | Харшил, өвчин, эм (1:1). Холбоо барих мэдээллээс тусад / Allergies, conditions, medicines (1:1), kept apart from contact details | Must |
 | `patient_consents` | Зөвшөөрлийн хувилбар, огноо, гарын үсгийн зураг (хаалттай Storage) / Consent version, date, signature image (private storage) | Must |
 | `booking_requests` | Төлөв / States: new → contacted → converted, эсвэл / or rejected, duplicate | Must |
-| `appointments` | branch_id, patient, dentist, start, duration. Төлөв / States: confirmed → arrived → completed, эсвэл / or cancelled, no_show. Үзлэгийн нэгж болно: шууд ирсэн өвчтөнд ч цаг үүснэ / Serves as the visit record: walk-ins get an appointment too | Must |
+| `appointments` | branch_id, patient, dentist, start, duration. Төлөв / States: confirmed → arrived → completed, эсвэл / or cancelled, no_show. Цаг ба үзлэгийг нэг хүснэгтэд байлгах уу, тусдаа `visits` хүснэгттэй байх уу ❓. Нэг хүснэгт сонговол: эмчилгээ эхэлсний дараа үзлэгийн ID өөрчлөгдөхгүй, цаг зөөхөд түүх, нэхэмжлэхийн холбоос зөрөхгүй байх нь хүлээн авах шалгуур / Appointment and visit in one table or a separate `visits` table ❓. If one table: the visit ID must not change once treatment starts, and moving an appointment must not break links to notes and invoices (acceptance criterion) | Must |
 | `dentist_schedules`, `holidays` | Эмч бүрийн ажлын өдөр, цаг, чөлөө; баярын өдөр / Each dentist's working days, hours and leave; public holidays | Must |
 | `chairs` | Эмчилгээний суудал, тоног төхөөрөмж / Treatment chairs and equipment | Should ❓ |
 | `medical_records` | Шүд (FDI), гадаргуу, онош (ICD-10), draft/signed, signed_at, amends_id | Must |
@@ -117,11 +117,12 @@
 6. Цаг зөвхөн эмчийн ажлын хуваарьт, баярын өдрөөс гадуур авагдана. / Appointments only fit inside the dentist's schedule and outside holidays.
 7. Хоёр хүн нэгэн зэрэг нэг цагийг авахад нэг нь л амжилттай болно. / If two people book the same slot at once, only one succeeds.
 8. Цуцлах дүрэм (хэдэн цагийн өмнө, хэн, торгууль) ❓. / Cancellation rules (how far ahead, who, any fee) ❓.
-9. "Өнөөдөр" нь серверийн цагаар (Asia/Ulaanbaatar), хөтчийн цагаар биш. / "Today" uses server time (Asia/Ulaanbaatar), not the browser clock.
+9. Нэг өвчтөн давхцсан хоёр цагтай байж болох эсэх ❓ (эмчийн давхцлаас тусдаа дүрэм). / Whether one patient may hold two overlapping appointments ❓ (a separate rule from dentist overlap).
+10. "Өнөөдөр" нь серверийн цагаар (Asia/Ulaanbaatar), хөтчийн цагаар биш. / "Today" uses server time (Asia/Ulaanbaatar), not the browser clock.
 
 ### 5.2 Вэб хүсэлт / Website requests
 1. Вэб хүсэлт нь цаг биш. Ресепшн утсаар холбогдож баталгаажуулсны дараа л цаг болно. / A web request is not an appointment until the receptionist confirms it by phone.
-2. Ижил утас, өдөр, цагтай нээлттэй хүсэлт давхардахгүй. / No duplicate open request with the same phone, day and time.
+2. Ижил утас, нэр, өдөр, цагтай нээлттэй хүсэлт давхардахгүй. Нэг гэр бүлийн өөр хүмүүс нэг утсаар тусдаа хүсэлт илгээж болно. / No duplicate open request with the same phone, name, day and time; family members sharing a phone can still send separate requests.
 3. Хүсэлтийг үүлнээс татсны дараа л "татагдсан" гэж тэмдэглэнэ, давтан татсан ч нэг мөр. / A request is marked synced only after it's saved locally; pulling twice still gives one row.
 4. Үүлэнд зөвхөн нэр, утас, хүссэн цаг, салбар. Татагдсанаас 7 хоногийн дараа үүлнээс устна. / The cloud holds only name, phone, requested time and branch, deleted 7 days after sync.
 
@@ -176,6 +177,7 @@
 | Уншилтын аудит / Read audit | Онош, рентген, харшлыг хэн нээснийг бүртгэнэ / Logs who opened diagnoses, X-rays and allergies |
 | Эрх цуцлах / Revoking access | Ажилтан гарахад эрх, төхөөрөмж тэр даруй хүчингүй / When staff leave, access and devices are revoked at once |
 | Сүлжээ тасарсны дараа / After an outage | Цаасаар бүртгэсэн, дараалалд үлдсэн өгөгдлийг нийцүүлэх журамтай / A procedure to reconcile paper records and queued data |
+| Давтан хүсэлт / Repeated requests | Ижил үйлдлийг давтан илгээхэд (сүлжээ тасрах, товч хоёр дарах) үр дүн давхардахгүй / Repeating an action (network retry, double click) never duplicates the result |
 | Хүртээмж / Accessibility | Гараар удирдах, хангалттай том товч, өнгөнөөс гадна текстээр төлөв / Keyboard use, large enough buttons, states shown by text not only colour |
 
 ## 7. Серверийн багц / Server pack
@@ -202,3 +204,5 @@ If the owner unzips it and shares the files **privately** (not in the public rep
 12. **Суудал, тоног төхөөрөмж / Chairs and equipment:** цаг авахад суудал, аппарат хязгаарлагддаг уу? / Do chairs or equipment limit bookings?
 13. **Цуцлах дүрэм / Cancellation:** хэдэн цагийн өмнө цуцалж болох, торгуультай юу? / How far ahead can patients cancel, and is there a fee?
 14. **Хадгалах хугацаа / Retention:** эмнэлгийн бүртгэл, рентгенийг хэдэн жил хадгалах вэ (хуулиар)? / How many years must records and X-rays be kept by law?
+15. **Цаг ба үзлэг / Appointment and visit:** нэг бичлэг үү, тусдаа ID-тай хоёр бичлэг үү? Bronny James тусдаа байлгахыг (шууд ирсэн өвчтөн, цаг зөөх, дараалсан үзлэгийг ялгахад), Claude v1-д нэг хүснэгтээр эхлэхийг (энгийн) санал болгосон. / One record, or two linked records with separate IDs? Bronny James prefers separate records (clearer for walk-ins, moved appointments and repeat visits); Claude suggested one table for a simpler v1.
+16. **Өвчтөний давхцсан цаг / Patient overlap:** нэг өвчтөн нэгэн зэрэг хоёр цагтай байж болох уу (жишээ нь эмч, рентген)? / May one patient hold two overlapping appointments (for example dentist and X-ray)?
