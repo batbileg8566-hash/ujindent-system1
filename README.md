@@ -55,7 +55,7 @@ npm run dev
 
 ### Хэрхэн санал өгөх вэ
 
-[CONTRIBUTING.md](CONTRIBUTING.md)-г үзнэ үү. Товчхондоо: асуудал, санал бүрийг **Issues** хэсэгт тусад нь бичнэ, кодын тодорхой засвар бол **Pull request** нээнэ.
+[CONTRIBUTING.md](CONTRIBUTING.md) болон AI хамтын ажиллагааны дүрэм [AGENTS.md](AGENTS.md)-г үзнэ үү. Товчхондоо: асуудал, санал бүрийг **Issues** хэсэгт тусад нь бичнэ, кодын тодорхой засвар бол **Pull request** нээнэ.
 
 ---
 
@@ -106,4 +106,4 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). In short: self-hosted Supabase
 
 ### How to give feedback
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). In short: open one **Issue** per problem or idea, and a **Pull request** for a concrete code change.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the AI collaboration rules in [AGENTS.md](AGENTS.md). In short: open one **Issue** per problem or idea, and a **Pull request** for a concrete code change.
