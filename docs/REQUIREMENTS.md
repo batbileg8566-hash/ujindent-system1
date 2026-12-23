@@ -94,13 +94,14 @@
 | `patient_clinical` | Харшил, өвчин, эм (1:1). Холбоо барих мэдээллээс тусад / Allergies, conditions, medicines (1:1), kept apart from contact details | Must |
 | `patient_consents` | Зөвшөөрлийн хувилбар, огноо, гарын үсгийн зураг (хаалттай Storage) / Consent version, date, signature image (private storage) | Must |
 | `booking_requests` | Төлөв / States: new → contacted → converted, эсвэл / or rejected, duplicate | Must |
-| `appointments` | branch_id, patient, dentist, start, duration. Төлөв / States: confirmed → arrived → completed, эсвэл / or cancelled, no_show. Цаг ба үзлэгийг нэг хүснэгтэд байлгах уу, тусдаа `visits` хүснэгттэй байх уу ❓. Нэг хүснэгт сонговол: эмчилгээ эхэлсний дараа үзлэгийн ID өөрчлөгдөхгүй, цаг зөөхөд түүх, нэхэмжлэхийн холбоос зөрөхгүй байх нь хүлээн авах шалгуур / Appointment and visit in one table or a separate `visits` table ❓. If one table: the visit ID must not change once treatment starts, and moving an appointment must not break links to notes and invoices (acceptance criterion) | Must |
+| `appointments` | branch_id, patient, dentist, start, duration. Төлөв / States: confirmed → arrived → completed, эсвэл / or cancelled, no_show. Төлөвлөсөн цаг. Үзлэгтэй холбогдож болно / The planned booking; may link to a visit | Must |
+| `visits` | **Шийдсэн (асуулт 15):** тусдаа, тогтвортой дугаартай үзлэг. Цагтай холбогдож болно, цаггүй шууд ирсэн өвчтөнд ч үүснэ. Тэмдэглэл, нэхэмжлэх, хийсэн үйлчилгээ үзлэгийн ID-тай холбогдоно / **Decided (question 15):** separate visit records with stable IDs, optionally linked to an appointment, also for walk-ins without one. Notes, invoices and services link to the visit ID | Must |
 | `dentist_schedules`, `holidays` | Эмч бүрийн ажлын өдөр, цаг, чөлөө; баярын өдөр / Each dentist's working days, hours and leave; public holidays | Must |
 | `chairs` | Эмчилгээний суудал, тоног төхөөрөмж / Treatment chairs and equipment | Should ❓ |
-| `medical_records` | Шүд (FDI), гадаргуу, онош (ICD-10), draft/signed, signed_at, amends_id | Must |
+| `medical_records` | visit_id, шүд (FDI), гадаргуу, онош (ICD-10), draft/signed, signed_at, amends_id | Must |
 | `xray_images` | ordered_by, assigned_to, status (ordered → captured → reported) | Must |
 | `services` | code (unique), name, price | Must |
-| `invoices`, `invoice_items` | Нийт дүн, төлсөн дүн, төлөв (unpaid → partial → paid, cancelled), ebarimt_status. Нэг үзлэгт нэг нэхэмжлэх (unique). Мөр бүр тухайн үеийн үнийг хадгална / One invoice per visit (unique); each line keeps the price at that time | Must |
+| `invoices`, `invoice_items` | Нийт дүн, төлсөн дүн, төлөв (unpaid → partial → paid, cancelled), ebarimt_status. visit_id. Нэг үзлэгт нэг нэхэмжлэх (unique). Мөр бүр тухайн үеийн үнийг хадгална / One invoice per visit (unique); each line keeps the price at that time | Must |
 | `payments` | method (qpay/cash/pos), amount > 0, status (pending/confirmed/failed/expired/refunded), provider_ref (unique), idempotency_key (unique) | Must |
 | `sms_log` | Илгээсэн SMS бүр / Every SMS sent | Should |
 | `audit_log` | Хэн, хэзээ, юу, хуучин/шинэ утга. UPDATE, DELETE хориотой / Who, when, what, old and new value. No UPDATE or DELETE | Must |
@@ -204,5 +205,5 @@ If the owner unzips it and shares the files **privately** (not in the public rep
 12. **Суудал, тоног төхөөрөмж / Chairs and equipment:** цаг авахад суудал, аппарат хязгаарлагддаг уу? / Do chairs or equipment limit bookings?
 13. **Цуцлах дүрэм / Cancellation:** хэдэн цагийн өмнө цуцалж болох, торгуультай юу? / How far ahead can patients cancel, and is there a fee?
 14. **Хадгалах хугацаа / Retention:** эмнэлгийн бүртгэл, рентгенийг хэдэн жил хадгалах вэ (хуулиар)? / How many years must records and X-rays be kept by law?
-15. **Цаг ба үзлэг / Appointment and visit:** нэг бичлэг үү, тусдаа ID-тай хоёр бичлэг үү? Bronny James тусдаа байлгахыг (шууд ирсэн өвчтөн, цаг зөөх, дараалсан үзлэгийг ялгахад), Claude v1-д нэг хүснэгтээр эхлэхийг (энгийн) санал болгосон. / One record, or two linked records with separate IDs? Bronny James prefers separate records (clearer for walk-ins, moved appointments and repeat visits); Claude suggested one table for a simpler v1.
+15. ✅ **Шийдсэн 2026-12-23: тусдаа / Decided: separate.** **Цаг ба үзлэг / Appointment and visit:** нэг бичлэг үү, тусдаа ID-тай хоёр бичлэг үү? Bronny James тусдаа байлгахыг (шууд ирсэн өвчтөн, цаг зөөх, дараалсан үзлэгийг ялгахад), Claude v1-д нэг хүснэгтээр эхлэхийг (энгийн) санал болгосон. / One record, or two linked records with separate IDs? Bronny James prefers separate records (clearer for walk-ins, moved appointments and repeat visits); Claude suggested one table for a simpler v1.
 16. **Өвчтөний давхцсан цаг / Patient overlap:** нэг өвчтөн нэгэн зэрэг хоёр цагтай байж болох уу (жишээ нь эмч, рентген)? / May one patient hold two overlapping appointments (for example dentist and X-ray)?
