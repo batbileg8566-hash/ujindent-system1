@@ -39,7 +39,7 @@
 | Рентгенч / Radiologist | Хуваарилагдсан рентгений ажил / Assigned X-ray work |
 | Удирдлага / Manager | Бүх салбарын үйл ажиллагаа, санхүү, тайлан / All branches: operations, finance, reports |
 | Системийн админ / System admin | Хэрэглэгч, салбар, тохиргоо. Өвчтөний мэдээлэлгүй / Users, branches, settings. No patient data |
-| Ахлах эмч / Head dentist | Эмчийн эрх дээр нэмэлт ❓ (8-р хэсэг) / Dentist access plus extra rights ❓ (section 8) |
+| Ахлах эмч / Head dentist | Эмчийн эрх + бүх өвчтөний онош унших, бусад эмчийн тэмдэглэл хянах, үнийн жагсаалт ба эмчийн хуваарь засах. Нэмэлт эрх ❓ / Dentist access plus: read every patient's diagnoses, review other dentists' notes, edit the price list and dentist schedules. More rights ❓ |
 | Таблет / Tablet (кийоск / kiosk) | Зөвхөн бүртгэлийн маягт бичих, юу ч унших эрхгүй / Writes check-in forms only, reads nothing |
 
 Эзэмшигчийн шийдвэр (2Б): таван эрх дээр **ахлах эмч** нэмнэ. / Owner decision: add a **head dentist** to the five roles.
@@ -83,7 +83,7 @@
 
 **Таблет / Tablet:** өгөгдлийн санг шууд уншихгүй. Зөвхөн нэг хязгаарлагдсан үйлчилгээгээр (утсаар таних, маягт илгээх) ажиллана. / The tablet never reads the database directly; it uses one narrow service (identify by phone, submit the form).
 
-**Ахлах эмч / Head dentist:** хүснэгтэд тусгах эрхийг эзэмшигч тодорхойлно (8-р хэсэг, нээлттэй асуулт). / Its rights are set once the owner defines them (section 8, open question).
+**Ахлах эмч / Head dentist:** эмчийн бүх эрх, дээр нь бүх өвчтөний онош, харшил, рентгенийг унших (уншилт аудитад), бусад эмчийн баталгаажсан тэмдэглэлийг хянах (засахгүй, хяналтын тэмдэглэл нэмнэ), үнийн жагсаалт ба эмчийн хуваарь засах. / All dentist rights, plus reading every patient's diagnoses, allergies and X-rays (reads audited), reviewing other dentists' signed notes (adds review remarks, doesn't edit them), and editing the price list and dentist schedules.
 
 **Тест / Test:** хүснэгтийн мөр бүр × эрх бүр = нэг RLS тест (3-р үе шат). "Харах ёсгүй" нүдийг заавал шалгана. / Each row × role is one RLS test (stage 3), including every "must not see" cell.
 
@@ -216,6 +216,6 @@ If the owner unzips it and shares the files **privately** (not in the public rep
 | — | Цаг ба үзлэг / Appointment and visit | Тусдаа бичлэг / Separate records |
 
 ### Нээлттэй / Still open
-1. **Ахлах эмчийн эрх / Head dentist's rights:** бүх өвчтөний онош уншиж, бусад эмчийн тэмдэглэлийг хянах уу? Тариф, хуваарь засах уу? / Does the head dentist read every patient's diagnoses and review other dentists' notes? Edit prices or schedules?
+1. **Ахлах эмчийн нэмэлт эрх / Head dentist's extra rights:** А, Б, В шийдсэн (3.1-ийн доорх тэмдэглэл). "Бусад" (Г) гэж юу орох вэ? / А, Б and В are decided (note under 3.1). What does "other" (Г) cover?
 2. **SMS оператор / SMS provider:** гэрээ хийхээс өмнө сонгоно. / To choose before the SMS work.
 3. **Серверийн багц / Server pack:** эзэмшигч дараа шийднэ. / The owner decides later.
