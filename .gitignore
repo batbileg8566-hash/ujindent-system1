@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+# Бодит өгөгдөл, нөөц хуулбар хэзээ ч repo-д орохгүй
+*.sql.gz
+*.dump
+backups/
+data/

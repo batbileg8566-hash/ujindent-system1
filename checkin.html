@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Үжин Дент · Ирсэн үйлчлүүлэгчийн бүртгэл</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Prata&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FEFDFB; --bg2:#F6F4EF; --ink:#3A3A42; --muted:#76757E;
+  --peri:#89A7CE; --peri-deep:#5B84B5; --peri-soft:#EEF3F9;
+  --pink:#D9AB9E; --pink-deep:#B26A58; --pink-soft:#FBF1EE;
+  --spark:#C9A24B; --ok:#4E8C6A; --ok-soft:#EDF5F0; --line:#E4E0D6;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:"Golos Text",system-ui,sans-serif;font-size:18px;line-height:1.45;-webkit-font-smoothing:antialiased;touch-action:manipulation}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--peri-deep);outline-offset:2px}
+h1,h2,p{margin:0}
+
+.shell{min-height:100%;display:grid;grid-template-rows:auto 1fr auto}
+.bar{display:flex;align-items:center;gap:16px;padding:16px 28px}
+.brand{font-family:Prata,serif;font-size:20px;white-space:nowrap}
+.brand b{color:var(--spark);font-weight:400}
+.prog{flex:1;height:6px;border-radius:3px;background:var(--bg2);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--peri-deep);border-radius:3px;transition:width .3s ease}
+.count{font-size:15px;color:var(--muted);min-width:44px;text-align:right}
+.stage{display:grid;place-items:start center;padding:8px 28px 28px}
+.sheet{width:100%;max-width:760px;display:grid;gap:22px}
+h1{font-family:Prata,serif;font-weight:400;font-size:clamp(28px,4.2vw,40px);line-height:1.15;text-wrap:balance}
+h2{font-size:19px;font-weight:600}
+.sub{color:var(--muted);font-size:17px;max-width:56ch}
+.foot{position:sticky;bottom:0;display:flex;gap:12px;padding:14px 28px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 70%,rgba(254,253,251,0))}
+.foot .sp{flex:1}
+
+.btn{min-height:60px;padding:0 30px;border-radius:16px;border:1.5px solid var(--line);background:#fff;font-weight:500;font-size:19px}
+.btn.pri{background:var(--peri-deep);border-color:var(--peri-deep);color:#fff;min-width:220px}
+.btn.pri:active{background:#4E76A6}
+.btn:disabled{opacity:.4}
+.btn.big{min-height:76px;font-size:22px;padding:0 44px}
+.link{border:0;background:none;color:var(--peri-deep);text-decoration:underline;padding:10px 0;font-size:17px}
+
+.q{display:grid;gap:12px}
+.opts{display:flex;flex-wrap:wrap;gap:10px}
+.opt{min-height:56px;padding:0 20px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font-size:18px;display:inline-flex;align-items:center;gap:10px}
+.opt[aria-pressed="true"]{background:var(--peri-soft);border-color:var(--peri-deep);color:var(--peri-deep);font-weight:500}
+.opt[aria-pressed="true"]::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--peri-deep)}
+.yn .opt{min-width:120px;justify-content:center}
+.fld{display:grid;gap:8px;font-size:16px;color:var(--muted);font-weight:500}
+.fld input,.fld select,.fld textarea{min-height:60px;border:1.5px solid var(--line);border-radius:14px;padding:0 18px;background:#fff;color:var(--ink);font-size:20px;font-weight:400;width:100%}
+.fld textarea{padding:14px 18px;min-height:96px;resize:none}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px}
+.err{background:var(--pink-soft);color:var(--pink-deep);border-radius:14px;padding:14px 18px;font-size:17px}
+.note{background:var(--bg2);border-radius:14px;padding:14px 18px;font-size:16px;color:var(--muted)}
+.card{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:20px 22px}
+
+/* утасны товчлуур */
+.phone{font-family:Prata,serif;font-size:44px;letter-spacing:.06em;text-align:center;min-height:60px}
+.phone span{color:#CFCBC0}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:400px;margin:0 auto;width:100%}
+.key{min-height:72px;border-radius:16px;border:1.5px solid var(--line);background:#fff;font-size:28px}
+.key:active{background:var(--peri-soft)}
+.key.fn{font-size:17px;color:var(--muted)}
+
+/* зөвшөөрөл */
+.agree{display:grid;grid-template-columns:36px 1fr;gap:14px;align-items:start;padding:16px 18px;border:1.5px solid var(--line);border-radius:16px;background:#fff;text-align:left;width:100%}
+.agree .box{width:32px;height:32px;border-radius:9px;border:2px solid var(--peri);display:grid;place-items:center;color:#fff;font-size:20px;margin-top:2px}
+.agree[aria-checked="true"]{border-color:var(--peri-deep);background:var(--peri-soft)}
+.agree[aria-checked="true"] .box{background:var(--peri-deep);border-color:var(--peri-deep)}
+.agree b{font-weight:600;display:block}
+.agree small{display:block;color:var(--muted);font-size:15.5px;margin-top:2px}
+.tag{display:inline-block;font-size:13px;font-weight:500;border-radius:999px;padding:1px 10px;margin-left:6px;background:var(--bg2);color:var(--muted);vertical-align:2px}
+.tag.req{background:var(--pink-soft);color:var(--pink-deep)}
+.sig{position:relative;border:1.5px dashed var(--peri);border-radius:16px;background:#fff;height:190px;overflow:hidden}
+.sig canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.sig .ph{position:absolute;inset:0;display:grid;place-items:center;color:#C6C2B8;pointer-events:none;font-size:18px}
+.sig .line{position:absolute;left:24px;right:24px;bottom:44px;border-bottom:1.5px solid var(--line);pointer-events:none}
+.pain{display:grid;grid-template-columns:repeat(11,1fr);gap:6px}
+.pain button{min-height:54px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:18px;padding:0}
+.pain button[aria-pressed="true"]{background:var(--pink-deep);border-color:var(--pink-deep);color:#fff}
+
+/* эхлэл, төгсгөл */
+.hero{min-height:calc(100vh - 40px);display:grid;place-items:center;text-align:center;padding:28px}
+.hero .in{display:grid;gap:22px;justify-items:center;max-width:620px}
+.spark{color:var(--spark);font-size:30px;line-height:1}
+.hero h1{font-size:clamp(34px,6vw,56px)}
+.done{width:92px;height:92px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:grid;place-items:center;font-size:46px}
+.idle{position:fixed;inset:0;background:rgba(58,58,66,.35);display:grid;place-items:center;padding:20px;z-index:10}
+.idle .card{max-width:440px;display:grid;gap:16px;text-align:center}
+
+@media (max-width:600px){
+  body{font-size:17px}
+  .bar,.stage{padding-left:16px;padding-right:16px}
+  .foot{padding-left:16px;padding-right:16px}
+  .grid2{grid-template-columns:1fr}
+  .btn.pri{min-width:0;flex:1}
+  .btn{padding:0 20px}
+  .pain{grid-template-columns:repeat(6,1fr)}
+  .phone{font-size:36px}
+}
+@media (prefers-reduced-motion:reduce){ .prog i{transition:none} }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+(function(){
+"use strict";
+/* Жишээ горим: өгөгдөл хаана ч хадгалагдахгүй. Бодит системд илгээх хэсгийг submit() дотор тэмдэглэсэн.
+   Доорх утас, нэр зохиомол. Туршихдаа 99000001 дугаарыг оруулбал бүртгэлтэй үйлчлүүлэгчийн урсгал харагдана. */
+var KNOWN = { "99000001": { mask: "Ж. Ө••••••", time: "10:30", dentist: "А. Эмч" } };
+
+var ALLERGY = ["Пенициллин, антибиотик","Мэдээ алдуулах тариа","Өвдөлт намдаах эм","Латекс (бээлий)","Иод","Мэдэхгүй"];
+var COND = ["Зүрх судасны өвчин","Даралт ихсэх","Чихрийн шижин","Астма","Элэгний В, С вирус","Цус бүлэгнэлтийн эмгэг","Уналт таталт","Бөөрний өвчин","Бамбай булчирхай"];
+var REASON = ["Шүд өвдөж байна","Урьдчилан сэргийлэх үзлэг","Шүд цэвэрлүүлэх","Ломбо унасан, хугарсан","Буйл цус гардаг","Шүд авахуулах","Гажиг засал","Бүрээс, хиймэл шүд","Шүд цайруулах","Хүүхдийн үзлэг"];
+var AGREE = [
+  { k:"data", req:true, t:"Миний мэдээллийг эмчилгээний зорилгоор хадгалахыг зөвшөөрч байна",
+    s:"Нэр, утас, эрүүл мэндийн мэдээллийг зөвхөн Үжин Дент эмнэлгийн эмч, ажилтнууд үйлчилгээ үзүүлэхэд ашиглана. Гуравдагч этгээдэд өгөхгүй." },
+  { k:"treat", req:true, t:"Үзлэг, оношилгоо хийлгэхийг зөвшөөрч байна",
+    s:"Эмч үзлэгийн дараа эмчилгээний төлөвлөгөө, үнийг танилцуулна. Эмчилгээ бүрд тусад нь зөвшөөрөл авна." },
+  { k:"sms", req:false, t:"Цагийн сануулга мессежээр авна",
+    s:"Захиалсан цагийн өмнөх өдөр нэг мессеж ирнэ." },
+  { k:"recall", req:false, t:"Урьдчилан сэргийлэх үзлэгийн урилга авна",
+    s:"6 сар тутам нэг мессеж. Хүссэн үедээ татгалзаж болно." }
+];
+
+var app = document.getElementById("app");
+var S, hasSig = false, idleT = null, idleShown = false, endT = null;
+
+function fresh(){
+  return { step:"welcome", phone:"", known:null, notMe:false, changed:null,
+    who:"self", last:"", first:"", y:"", m:"", d:"", guardian:"",
+    allergy:[], allergyNone:false, allergyOther:"", cond:[], condNone:false,
+    meds:null, medsText:"", preg:null, anes:null, surgery:null,
+    reason:[], reasonOther:"", pain:null,
+    agree:{data:false,treat:false,sms:true,recall:false}, err:"" };
+}
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;"); }
+function flow(){
+  var f = ["phone","who"];
+  if(!(S.known && !S.notMe && S.changed === false)) f.push("health1","health2");
+  f.push("reason","consent");
+  return f;
+}
+function isKnown(){ return S.known && !S.notMe; }
+
+/* ---------- дэлгэцүүд ---------- */
+function opts(list, sel, name){
+  return '<div class="opts">'+list.map(function(o){
+    return '<button class="opt" data-multi="'+name+'" data-v="'+esc(o)+'" aria-pressed="'+(sel.indexOf(o)>=0)+'">'+esc(o)+'</button>'; }).join("")+'</div>';
+}
+function yn(name, labels){
+  labels = labels || [["yes","Тийм"],["no","Үгүй"]];
+  return '<div class="opts yn">'+labels.map(function(l){
+    return '<button class="opt" data-one="'+name+'" data-v="'+l[0]+'" aria-pressed="'+(S[name]===l[0])+'">'+l[1]+'</button>'; }).join("")+'</div>';
+}
+function view(){
+  var h = "";
+  if(S.step==="phone"){
+    var p = S.phone, shown = p.slice(0,4)+(p.length>4?"-":"")+p.slice(4);
+    h = '<h1>Утасны дугаараа оруулна уу</h1><p class="sub">Цаг захиалахдаа өгсөн дугаар. Таны бүртгэлийг олоход хэрэглэнэ.</p>'+
+        '<div class="phone" aria-live="polite">'+(shown||"")+'<span>'+"••••-••••".slice(shown.length)+'</span></div>'+
+        '<div class="pad">'+[1,2,3,4,5,6,7,8,9].map(function(n){return '<button class="key" data-key="'+n+'">'+n+'</button>';}).join("")+
+        '<button class="key fn" data-key="clr">Арилгах</button><button class="key" data-key="0">0</button><button class="key fn" data-key="del" aria-label="Нэг орон устгах">⌫</button></div>';
+  }
+  if(S.step==="who"){
+    if(isKnown()){
+      h = '<h1>Сайн байна уу, '+S.known.mask+'</h1>'+
+          '<div class="card"><h2>Өнөөдөр '+S.known.time+' цагт</h2><p class="sub">'+S.known.dentist+' эмч таныг хүлээж байна.</p></div>'+
+          '<div class="q"><h2>Сүүлийн үзлэгээс хойш эрүүл мэндэд тань өөрчлөлт гарсан уу?</h2><p class="sub">Шинэ эм ууж эхэлсэн, шинэ онош тавигдсан, харшил илэрсэн, жирэмсэн болсон гэх мэт.</p>'+
+          '<div class="opts yn"><button class="opt" data-changed="1" aria-pressed="'+(S.changed===true)+'">Тийм</button><button class="opt" data-changed="0" aria-pressed="'+(S.changed===false)+'">Үгүй</button></div></div>'+
+          '<div><button class="link" data-act="notme">Энэ би биш</button></div>';
+    } else {
+      var years=[], cy=new Date().getFullYear(), i;
+      for(i=cy;i>=cy-100;i--) years.push(i);
+      var sel=function(name,list,ph){ return '<select data-f="'+name+'" aria-label="'+ph+'"><option value="">'+ph+'</option>'+list.map(function(v){return '<option'+(String(S[name])===String(v)?" selected":"")+'>'+v+'</option>';}).join("")+'</select>'; };
+      var nums=function(n){ var a=[]; for(var k=1;k<=n;k++) a.push(k); return a; };
+      var child = S.who==="child";
+      h = '<h1>Танилцъя</h1>'+
+          '<div class="q"><h2>Хэн үзүүлэх вэ?</h2><div class="opts"><button class="opt" data-who="self" aria-pressed="'+!child+'">Би өөрөө</button><button class="opt" data-who="child" aria-pressed="'+child+'">Миний хүүхэд</button></div></div>'+
+          '<div class="grid2"><label class="fld">'+(child?"Хүүхдийн овог":"Овог")+'<input data-f="last" value="'+esc(S.last)+'" autocomplete="off" autocapitalize="words"></label>'+
+          '<label class="fld">'+(child?"Хүүхдийн нэр":"Нэр")+'<input data-f="first" value="'+esc(S.first)+'" autocomplete="off" autocapitalize="words"></label></div>'+
+          '<div class="fld">'+(child?"Хүүхдийн төрсөн огноо":"Төрсөн огноо")+'<div class="grid3">'+sel("y",years,"Он")+sel("m",nums(12),"Сар")+sel("d",nums(31),"Өдөр")+'</div></div>'+
+          (child?'<label class="fld">Таны овог нэр (эцэг эх, асран хамгаалагч)<input data-f="guardian" value="'+esc(S.guardian)+'" autocomplete="off" autocapitalize="words"></label>':'');
+    }
+  }
+  if(S.step==="health1"){
+    h = '<h1>Эрүүл мэндийн асуулга</h1><p class="sub">Аюулгүй эмчилгээ хийхэд эмчид хэрэгтэй. Хариултыг зөвхөн эмч харна.</p>'+
+        '<div class="q"><h2>Харшилтай зүйл бий юу?</h2>'+opts(ALLERGY,S.allergy,"allergy")+
+        '<div class="opts"><button class="opt" data-none="allergy" aria-pressed="'+S.allergyNone+'">Харшилгүй</button></div>'+
+        '<label class="fld">Бусад харшил (байвал)<input data-f="allergyOther" value="'+esc(S.allergyOther)+'" autocomplete="off"></label></div>'+
+        '<div class="q"><h2>Дараах өвчнөөс оношлогдсон нь бий юу?</h2>'+opts(COND,S.cond,"cond")+
+        '<div class="opts"><button class="opt" data-none="cond" aria-pressed="'+S.condNone+'">Аль нь ч үгүй</button></div></div>';
+  }
+  if(S.step==="health2"){
+    h = '<h1>Дахиад дөрвөн асуулт</h1>'+
+        '<div class="q"><h2>Одоо тогтмол ууж байгаа эм бий юу?</h2><p class="sub">Ялангуяа цус шингэлэх эм (аспирин, варфарин), даралтын эм.</p>'+yn("meds")+
+        (S.meds==="yes"?'<label class="fld">Ямар эм бэ?<textarea data-f="medsText">'+esc(S.medsText)+'</textarea></label>':'')+'</div>'+
+        '<div class="q"><h2>Жирэмсэн эсвэл хөхүүл үү?</h2>'+yn("preg",[["yes","Тийм"],["no","Үгүй"],["na","Хамаарахгүй"]])+'</div>'+
+        '<div class="q"><h2>Мэдээ алдуулах тариа хийлгэхэд муужирч, хүндэрч байсан уу?</h2>'+yn("anes",[["yes","Тийм"],["no","Үгүй"],["na","Хийлгэж байгаагүй"]])+'</div>'+
+        '<div class="q"><h2>Сүүлийн 6 сард мэс засал хийлгэсэн, эмнэлэгт хэвтсэн үү?</h2>'+yn("surgery")+'</div>';
+  }
+  if(S.step==="reason"){
+    var pain = S.reason.indexOf(REASON[0])>=0, pb="";
+    for(var n=0;n<=10;n++) pb+='<button data-pain="'+n+'" aria-pressed="'+(S.pain===n)+'" aria-label="Өвдөлт '+n+'">'+n+'</button>';
+    h = '<h1>Өнөөдөр юугаар ирсэн бэ?</h1><p class="sub">Хэдийг ч сонгож болно.</p>'+
+        '<div class="q">'+opts(REASON,S.reason,"reason")+'<label class="fld">Өөр зүйл (байвал)<input data-f="reasonOther" value="'+esc(S.reasonOther)+'" autocomplete="off"></label></div>'+
+        (pain?'<div class="q"><h2>Хэр хүчтэй өвдөж байна вэ?</h2><p class="sub">0 бол өвдөлтгүй, 10 бол тэсэхийн аргагүй.</p><div class="pain">'+pb+'</div></div>':'');
+  }
+  if(S.step==="consent"){
+    h = '<h1>Зөвшөөрөл ба гарын үсэг</h1>'+
+        '<div class="q">'+AGREE.map(function(a){
+          return '<button class="agree" role="checkbox" data-agree="'+a.k+'" aria-checked="'+S.agree[a.k]+'"><span class="box">'+(S.agree[a.k]?"✓":"")+'</span><span><b>'+a.t+'<span class="tag'+(a.req?" req":"")+'">'+(a.req?"заавал":"сонголтоор")+'</span></b><small>'+a.s+'</small></span></button>'; }).join("")+'</div>'+
+        '<div class="q"><h2>'+(S.who==="child"&&!isKnown()?"Эцэг эх, асран хамгаалагчийн гарын үсэг":"Гарын үсэг")+'</h2>'+
+        '<div class="sig"><div class="line"></div><div class="ph" id="sigph">Хуруугаараа энд зурна уу</div><canvas id="sig" aria-label="Гарын үсэг зурах талбар"></canvas></div>'+
+        '<div><button class="link" data-act="clearsig">Дахин зурах</button></div></div>';
+  }
+  return h;
+}
+
+function render(){
+  clearTimeout(endT);
+  if(S.step==="welcome"){
+    app.innerHTML = '<div class="hero"><div class="in"><div class="spark">✦</div><h1>Үжин Дентэд тавтай морил</h1>'+
+      '<p class="sub">Үзлэгийн өмнө хэдэн асуултад хариулна уу. Гурван минут орчим болно.</p>'+
+      '<button class="btn pri big" data-act="start">Эхлэх</button>'+
+      '<p class="sub" style="font-size:15px">Тусламж хэрэгтэй бол ресепшнээс асуугаарай.</p></div></div>';
+    return;
+  }
+  if(S.step==="done"){
+    var sec = 15;
+    app.innerHTML = '<div class="hero"><div class="in"><div class="done">✓</div><h1>Баярлалаа</h1>'+
+      '<p class="sub">Таны ирснийг ресепшнд мэдэгдлээ. Таблетыг ресепшнд буцааж өгөөд суудалдаа хүлээнэ үү. Эмч таныг дуудна.</p>'+
+      '<button class="btn pri big" data-act="reset">Дуусгах</button><p class="sub" style="font-size:15px" id="cd"></p></div></div>';
+    var cd = document.getElementById("cd");
+    (function tick(){ if(S.step!=="done") return; cd.textContent = sec+" секундын дараа дэлгэц цэвэрлэгдэнэ."; if(sec--<=0){ reset(); return; } endT=setTimeout(tick,1000); })();
+    return;
+  }
+  var f = flow(), i = f.indexOf(S.step), last = i===f.length-1;
+  app.innerHTML = '<div class="shell"><div class="bar"><div class="brand">Үжин Дент <b>✦</b></div><div class="prog" role="progressbar" aria-valuemin="1" aria-valuemax="'+f.length+'" aria-valuenow="'+(i+1)+'"><i style="width:'+((i+1)/f.length*100)+'%"></i></div><div class="count">'+(i+1)+' / '+f.length+'</div></div>'+
+    '<div class="stage"><div class="sheet">'+view()+(S.err?'<div class="err" role="alert">'+esc(S.err)+'</div>':'')+'</div></div>'+
+    '<div class="foot"><button class="btn" data-act="back">Буцах</button><span class="sp"></span><button class="btn pri" data-act="next">'+(last?"Илгээх":"Үргэлжлүүлэх")+'</button></div></div>';
+  if(S.step==="consent") initSig();
+  if(S.err){ var e=app.querySelector(".err"); if(e && e.scrollIntoView) e.scrollIntoView({block:"nearest"}); } else window.scrollTo(0,0);
+}
+
+/* ---------- шалгалт ---------- */
+function check(){
+  if(S.step==="phone"){
+    if(!/^[6-9]\d{7}$/.test(S.phone)) return "8 оронтой гар утасны дугаар оруулна уу.";
+    S.known = KNOWN[S.phone] || null; S.notMe=false; S.changed=null;
+  }
+  if(S.step==="who"){
+    if(isKnown()){ if(S.changed===null) return "Тийм эсвэл Үгүй гэж хариулна уу."; }
+    else {
+      if(S.last.trim().length<2 || S.first.trim().length<2) return "Овог, нэрээ бүтнээр бичнэ үү.";
+      if(!S.y||!S.m||!S.d) return "Төрсөн он, сар, өдрөө сонгоно уу.";
+      var dt=new Date(+S.y,+S.m-1,+S.d); if(dt.getMonth()!==+S.m-1 || dt>new Date()) return "Төрсөн огноо буруу байна.";
+      if(S.who==="child" && S.guardian.trim().length<3) return "Эцэг эх, асран хамгаалагчийн овог нэрийг бичнэ үү.";
+      if(S.who==="self" && (new Date().getFullYear()-S.y)<16) return "16-аас доош настай бол \"Миний хүүхэд\" гэж сонгож, эцэг эх бөглөнө.";
+    }
+  }
+  if(S.step==="health1"){
+    if(!S.allergyNone && !S.allergy.length && !S.allergyOther.trim()) return "Харшлаа сонгох эсвэл \"Харшилгүй\" гэж дарна уу.";
+    if(!S.condNone && !S.cond.length) return "Өвчнөө сонгох эсвэл \"Аль нь ч үгүй\" гэж дарна уу.";
+  }
+  if(S.step==="health2"){
+    if(!S.meds||!S.preg||!S.anes||!S.surgery) return "Дөрвөн асуултад бүгдэд нь хариулна уу.";
+    if(S.meds==="yes" && S.medsText.trim().length<2) return "Ууж байгаа эмийнхээ нэрийг бичнэ үү. Мэдэхгүй бол \"мэдэхгүй\" гэж бичнэ.";
+  }
+  if(S.step==="reason"){
+    if(!S.reason.length && !S.reasonOther.trim()) return "Ирсэн шалтгаанаа сонгоно уу.";
+    if(S.reason.indexOf(REASON[0])>=0 && S.pain===null) return "Өвдөлтийн хэмжээг 0-ээс 10-ын хооронд сонгоно уу.";
+  }
+  if(S.step==="consent"){
+    if(!S.agree.data||!S.agree.treat) return "\"Заавал\" гэсэн хоёр зөвшөөрлийг тэмдэглэнэ үү. Асуух зүйл байвал ресепшнд хандаарай.";
+    if(!hasSig) return "Гарын үсгээ зурна уу.";
+  }
+  return "";
+}
+function submit(){
+  /* БОДИТ СИСТЕМД: энд нэг RPC дуудна (жишээ нь checkin_submit). Тэр нь
+     - patients: нэр, утас, төрсөн огноо (шинэ бол үүсгэнэ, төстэй бүртгэлийг ресепшнд санал болгоно)
+     - patient_clinical: харшил, өвчин, эм, жирэмслэлт (зөвхөн эмч уншина)
+     - patient_consents: зөвшөөрлийн хувилбар, огноо, гарын үсгийн зураг (private Storage)
+     - patients.sms_reminder, sms_recall: мэдэгдлийн сонголт
+     - appointments.status = 'arrived'
+     Таблет зөвхөн бичих эрхтэй: өмнө бөглөсөн хариултыг уншиж чадахгүй. */
+  S.step = "done"; render();
+}
+function reset(){ clearTimeout(endT); S = fresh(); hasSig=false; hideIdle(); render(); }
+
+/* ---------- гарын үсэг ---------- */
+function initSig(){
+  var c = document.getElementById("sig"), ph = document.getElementById("sigph"); if(!c) return;
+  var r = c.getBoundingClientRect(), dpr = window.devicePixelRatio||1;
+  c.width = r.width*dpr; c.height = r.height*dpr;
+  var x = c.getContext("2d"); x.scale(dpr,dpr); x.lineWidth=2.6; x.lineCap="round"; x.lineJoin="round"; x.strokeStyle="#3A3A42";
+  hasSig=false; var down=false, len=0, px=0, py=0;
+  function pos(e){ var b=c.getBoundingClientRect(); return [e.clientX-b.left, e.clientY-b.top]; }
+  c.addEventListener("pointerdown", function(e){ down=true; c.setPointerCapture(e.pointerId); var p=pos(e); px=p[0]; py=p[1]; x.beginPath(); x.moveTo(px,py); ph.style.display="none"; e.preventDefault(); });
+  c.addEventListener("pointermove", function(e){ if(!down) return; var p=pos(e); len+=Math.hypot(p[0]-px,p[1]-py); px=p[0]; py=p[1]; x.lineTo(px,py); x.stroke(); if(len>60) hasSig=true; });
+  var up=function(){ down=false; }; c.addEventListener("pointerup",up); c.addEventListener("pointercancel",up);
+}
+
+/* ---------- үйлдэл ---------- */
+function toggle(arr, v){ var i=arr.indexOf(v); if(i>=0) arr.splice(i,1); else arr.push(v); }
+app.addEventListener("click", function(ev){
+  var t = ev.target.closest("button"); if(!t) return;
+  var d = t.dataset; S.err="";
+  if(d.act==="start"){ S.step="phone"; }
+  else if(d.act==="reset"){ reset(); return; }
+  else if(d.act==="back"){ var f=flow(), i=f.indexOf(S.step); if(i<=0){ reset(); return; } S.step=f[i-1]; }
+  else if(d.act==="next"){
+    var e=check(); if(e){ S.err=e; render(); return; }
+    var f2=flow(), j=f2.indexOf(S.step); if(j===f2.length-1){ submit(); return; } S.step=f2[j+1];
+  }
+  else if(d.act==="notme"){ S.notMe=true; S.changed=null; }
+  else if(d.act==="clearsig"){ /* render дахин зурна */ }
+  else if(d.key!==undefined){ if(d.key==="clr") S.phone=""; else if(d.key==="del") S.phone=S.phone.slice(0,-1); else if(S.phone.length<8) S.phone+=d.key; }
+  else if(d.who){ S.who=d.who; }
+  else if(d.changed!==undefined){ S.changed = d.changed==="1"; }
+  else if(d.multi){ toggle(S[d.multi], d.v); if(d.multi==="allergy") S.allergyNone=false; if(d.multi==="cond") S.condNone=false; if(d.multi==="reason" && S.reason.indexOf(REASON[0])<0) S.pain=null; }
+  else if(d.none){ S[d.none+"None"]=!S[d.none+"None"]; if(S[d.none+"None"]){ S[d.none]=[]; if(d.none==="allergy") S.allergyOther=""; } }
+  else if(d.one){ S[d.one]=d.v; }
+  else if(d.pain!==undefined){ S.pain=+d.pain; }
+  else if(d.agree){ S.agree[d.agree]=!S.agree[d.agree]; var keep=hasSig, cv=document.getElementById("sig"), img=keep&&cv?cv.toDataURL():null; render(); if(img) restoreSig(img); return; }
+  else return;
+  render();
+});
+function restoreSig(src){
+  var c=document.getElementById("sig"), ph=document.getElementById("sigph"); if(!c) return;
+  var im=new Image(); im.onload=function(){ var b=c.getBoundingClientRect(); c.getContext("2d").drawImage(im,0,0,b.width,b.height); }; im.src=src; ph.style.display="none"; hasSig=true;
+}
+app.addEventListener("input", function(ev){
+  var k = ev.target.dataset.f; if(!k) return;
+  S[k] = ev.target.value;
+  if(k==="allergyOther" && S[k].trim()) { S.allergyNone=false; var b=app.querySelector('[data-none="allergy"]'); if(b) b.setAttribute("aria-pressed","false"); }
+});
+
+/* ---------- хэн ч хүрээгүй бол цэвэрлэх (дундын таблет) ---------- */
+function hideIdle(){ var o=document.getElementById("idle"); if(o) o.remove(); idleShown=false; }
+function armIdle(){
+  clearTimeout(idleT);
+  if(idleShown) return;
+  idleT = setTimeout(function(){
+    if(S.step==="welcome"||S.step==="done") return armIdle();
+    idleShown=true; var left=20;
+    var o=document.createElement("div"); o.id="idle"; o.className="idle";
+    o.innerHTML='<div class="card" role="alertdialog" aria-label="Үргэлжлүүлэх үү"><h2>Үргэлжлүүлэх үү?</h2><p class="sub" id="idlecd"></p><button class="btn pri" id="idlego">Тийм, үргэлжлүүлнэ</button></div>';
+    document.body.appendChild(o);
+    var cd=document.getElementById("idlecd");
+    var iv=setInterval(function(){ if(!idleShown){ clearInterval(iv); return; } cd.textContent="Хариу өгөхгүй бол "+left+" секундын дараа бөглөсөн мэдээлэл арилна."; if(left--<=0){ clearInterval(iv); reset(); armIdle(); } },1000);
+    cd.textContent="Хариу өгөхгүй бол 20 секундын дараа бөглөсөн мэдээлэл арилна.";
+    document.getElementById("idlego").onclick=function(){ clearInterval(iv); hideIdle(); armIdle(); };
+  }, 90000);
+}
+["pointerdown","keydown","input"].forEach(function(e){ document.addEventListener(e, armIdle, true); });
+
+S = fresh(); render(); armIdle();
+})();
+</script>
+</body>
+</html>
