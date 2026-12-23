@@ -1,7 +1,7 @@
 # Шаардлага, v1 ноорог / Requirements, v1 draft
 
-> **Төлөв / Status:** НООРОГ, [D-007](../collaboration/DECISIONS.md)-ийн 1-р үе шат. Эзэмшигч 2026-12-23-нд 16 асуултад хариулсан (8-р хэсэг). Ахлах эмчийн эрх тодорхойлогдож, эзэмшигч бүх баримтыг батлах хүртэл шийдвэр биш.
-> DRAFT, stage 1 of D-007. The owner answered 16 questions on 2026-12-23 (section 8). Not a decision until the head dentist's rights are defined and the owner approves the whole document.
+> **Төлөв / Status:** НООРОГ, [D-007](../collaboration/DECISIONS.md)-ийн 1-р үе шат. Эзэмшигч 2026-12-23-нд 16 асуултад хариулсан (8-р хэсэг). Эзэмшигч бүх баримтыг батлах хүртэл шийдвэр биш.
+> DRAFT, stage 1 of D-007. The owner answered 16 questions on 2026-12-23 (section 8). Not a decision until the owner approves the whole document.
 >
 > **Эх сурвалж / Sources:** одоогийн прототип (`src/app.jsx`, `checkin.html`), 2026-11-15-ны "Архитектур v2" баримт (repo-д ороогүй). Серверийн багцыг шалгаж чадаагүй, 7-р хэсгийг үз.
 > The current prototype and the Nov 15 "Architecture v2" document (not in the repo). The server pack could not be checked; see section 7.
@@ -39,7 +39,7 @@
 | Рентгенч / Radiologist | Хуваарилагдсан рентгений ажил / Assigned X-ray work |
 | Удирдлага / Manager | Бүх салбарын үйл ажиллагаа, санхүү, тайлан / All branches: operations, finance, reports |
 | Системийн админ / System admin | Хэрэглэгч, салбар, тохиргоо. Өвчтөний мэдээлэлгүй / Users, branches, settings. No patient data |
-| Ахлах эмч / Head dentist | Эмчийн эрх + бүх өвчтөний онош унших, бусад эмчийн тэмдэглэл хянах, үнийн жагсаалт ба эмчийн хуваарь засах. Нэмэлт эрх ❓ / Dentist access plus: read every patient's diagnoses, review other dentists' notes, edit the price list and dentist schedules. More rights ❓ |
+| Ахлах эмч / Head dentist | Эмчийн эрх + бүх өвчтөний онош унших, бусад эмчийн тэмдэглэл хянах, үнийн жагсаалт ба эмчийн хуваарь засах, бүх цагийг өөрчлөх, тайлан гаргаж унших / Dentist access plus: read every patient's diagnoses, review other dentists' notes, edit the price list and dentist schedules; change any appointment; produce and read reports |
 | Таблет / Tablet (кийоск / kiosk) | Зөвхөн бүртгэлийн маягт бичих, юу ч унших эрхгүй / Writes check-in forms only, reads nothing |
 
 Эзэмшигчийн шийдвэр (2Б): таван эрх дээр **ахлах эмч** нэмнэ. / Owner decision: add a **head dentist** to the five roles.
@@ -83,7 +83,7 @@
 
 **Таблет / Tablet:** өгөгдлийн санг шууд уншихгүй. Зөвхөн нэг хязгаарлагдсан үйлчилгээгээр (утсаар таних, маягт илгээх) ажиллана. / The tablet never reads the database directly; it uses one narrow service (identify by phone, submit the form).
 
-**Ахлах эмч / Head dentist:** эмчийн бүх эрх, дээр нь бүх өвчтөний онош, харшил, рентгенийг унших (уншилт аудитад), бусад эмчийн баталгаажсан тэмдэглэлийг хянах (засахгүй, хяналтын тэмдэглэл нэмнэ), үнийн жагсаалт ба эмчийн хуваарь засах. / All dentist rights, plus reading every patient's diagnoses, allergies and X-rays (reads audited), reviewing other dentists' signed notes (adds review remarks, doesn't edit them), and editing the price list and dentist schedules.
+**Ахлах эмч / Head dentist:** эмчийн бүх эрх, дээр нь бүх өвчтөний онош, харшил, рентгенийг унших (уншилт аудитад), бусад эмчийн баталгаажсан тэмдэглэлийг хянах (засахгүй, хяналтын тэмдэглэл нэмнэ), үнийн жагсаалт ба эмчийн хуваарь засах, бүх эмчийн цаг үүсгэх, зөөх, цуцлах, тайлан гаргаж унших. Өөрөө эмчлэх тул эмчийн бүх эрхтэй. / All dentist rights (the head dentist also treats patients), plus reading every patient's diagnoses, allergies and X-rays (reads audited), reviewing other dentists' signed notes (adds review remarks, doesn't edit them), editing the price list and dentist schedules, creating, moving and cancelling any dentist's appointments, and producing and reading reports.
 
 **Тест / Test:** хүснэгтийн мөр бүр × эрх бүр = нэг RLS тест (3-р үе шат). "Харах ёсгүй" нүдийг заавал шалгана. / Each row × role is one RLS test (stage 3), including every "must not see" cell.
 
@@ -198,7 +198,7 @@ If the owner unzips it and shares the files **privately** (not in the public rep
 | # | Асуулт / Question | Шийдвэр / Decision |
 |---|---|---|
 | 1 | Ажлын цаг / Opening hours | Өдөр бүр 9:00–20:00 / 9:00–20:00 every day |
-| 2 | Эрх / Roles | Таван эрх + ахлах эмч / Five roles plus a head dentist |
+| 2 | Эрх / Roles | Таван эрх + ахлах эмч (эмчлэх, бүх онош унших, тэмдэглэл хянах, тариф ба хуваарь засах, бүх цагийг өөрчлөх, тайлан) / Five roles plus a head dentist (treats patients, reads all diagnoses, reviews notes, edits prices and schedules, changes any appointment, reports) |
 | 3 | Рентгенч харшил харах / Radiologist sees allergies | Тийм / Yes |
 | 4 | Удирдлага онош харах / Manager sees diagnoses | Бүгдийг харна, уншилт аудитад / Sees everything; reads are audited |
 | 5 | Регистрийн дугаар / National ID | Сонголттой / Optional |
@@ -216,6 +216,5 @@ If the owner unzips it and shares the files **privately** (not in the public rep
 | — | Цаг ба үзлэг / Appointment and visit | Тусдаа бичлэг / Separate records |
 
 ### Нээлттэй / Still open
-1. **Ахлах эмчийн нэмэлт эрх / Head dentist's extra rights:** А, Б, В шийдсэн (3.1-ийн доорх тэмдэглэл). "Бусад" (Г) гэж юу орох вэ? / А, Б and В are decided (note under 3.1). What does "other" (Г) cover?
-2. **SMS оператор / SMS provider:** гэрээ хийхээс өмнө сонгоно. / To choose before the SMS work.
-3. **Серверийн багц / Server pack:** эзэмшигч дараа шийднэ. / The owner decides later.
+1. **SMS оператор / SMS provider:** гэрээ хийхээс өмнө сонгоно. / To choose before the SMS work.
+2. **Серверийн багц / Server pack:** эзэмшигч дараа шийднэ. / The owner decides later.
