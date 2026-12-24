@@ -86,3 +86,16 @@ describe("эмч / dentist", () => {
     expect(screen.getAllByText(/Харшил: Пенициллин/).length).toBeGreaterThan(0);
   });
 });
+
+describe("бүх дэлгэц нээгдэнэ / every screen opens", () => {
+  for (const [who, menu] of Object.entries(MENUS)) {
+    it(`${who}: цэс бүр алдаагүй / every menu item renders`, () => {
+      renderApp();
+      loginAs(USERS[who]);
+      for (const label of menu) {
+        goTo(label);
+        expect(screen.getByRole("main")).toBeTruthy();
+      }
+    });
+  }
+});

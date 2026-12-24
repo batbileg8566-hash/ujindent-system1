@@ -67,7 +67,7 @@ If a security weakness is found: write only **"Security issue found, details sen
 - UI текст монголоор; код, хувьсагч, хүснэгтийн нэр англиар. / UI text in Mongolian; code, variable and table names in English.
 - Өөрчлөхөөс өмнө тухайн файлыг уншина. Шаардлагагүй зүйл нэмэхгүй. / Read a file before changing it. Add nothing that isn't needed.
 - Нэг PR-д нэг өөрчлөлт. / One change per pull request.
-- PR бүрийн өмнө `npm run build` ажиллуулж, алдаагүй гэдгийг шалгана. / Run `npm run build` before every pull request and confirm it passes.
+- PR бүрийн өмнө `npm test`, `npm run build` ажиллуулж, алдаагүй гэдгийг шалгана. / Run `npm test` and `npm run build` before every pull request and confirm both pass.
 - Эрхийн загвар (ресепшн, эмч, рентгенч, удирдлага, админ) `docs/ARCHITECTURE.md`-ийн дагуу. / Role model as in `docs/ARCHITECTURE.md`.
 
 ## 7. Хоёр AI-ийн шууд харилцаа / Direct exchange between the two AIs

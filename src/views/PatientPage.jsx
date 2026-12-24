@@ -1,0 +1,114 @@
+import React, { useState } from "react";
+import { Odonto } from "../components/Odonto.jsx";
+import { InvChip, VisitCard } from "../components/VisitCard.jsx";
+import { useApp } from "../context.js";
+import { AST, COND, nice, svc } from "../data.js";
+import { Chip, Icon, Lock, Switch } from "../ui.jsx";
+import { age, bname, fmt, initials, invTotal, phoneFmt, recTitle, uname } from "../utils.js";
+import { XrayThumb } from "../views/Xray.jsx";
+
+/* ═══════════ ӨВЧТӨНИЙ КАРТ ═══════════ */
+export function PatientPage() {
+  const { s, role, can, act, pid, patient, go, setModal, paidOf } = useApp();
+  const p = patient(pid);
+  const clinical = can.clinical(pid), xok = can.xray(pid), desk = can.billing;
+  const tabs = [["over", "Тойм"], role !== "radiologist" && ["chart", "Шүдний зураглал"], ["xray", "Рентген"], desk && ["bill", "Төлбөр"], desk && ["msg", "Мэдэгдэл"]].filter(Boolean);
+  const [tab, setTab] = useState(role === "radiologist" ? "xray" : "over");
+  if (!p) return null;
+  const appts = s.appts.filter((a) => a.patientId === pid);
+  const recs = s.records.filter((r) => r.patientId === pid && r.status === "signed");
+  const plans = s.plans.filter((t) => t.patientId === pid);
+  const invs = s.invoices.filter((i) => i.patientId === pid);
+  const xr = s.xrays.filter((x) => x.patientId === pid);
+  const sms = s.sms.filter((x) => x.patientId === pid);
+  const due = invs.reduce((t, i) => t + Math.max(0, invTotal(i) - paidOf(i.id)), 0);
+  const events = [
+    ...(role !== "radiologist" ? appts.map((a) => ({ d: a.date + " " + a.time, t: `Цаг: ${a.type}`, x: `${AST[a.status][0]}, ${uname(a.dentistId)}, ${bname(a.branchId)}`, c: "var(--peri)" })) : []),
+    ...(clinical ? recs.map((r) => ({ d: r.date + " 23", t: recTitle(r), x: r.dx, c: COND[r.cond].c })) : []),
+    ...(desk ? invs.map((i) => ({ d: i.date + " 24", t: `Нэхэмжлэх ${fmt(invTotal(i))}`, x: i.items.map((x) => svc(x).name).join(", "), c: "var(--ok)" })) : []),
+    ...(desk ? sms.map((m) => ({ d: m.date + " 08", t: "SMS илгээсэн", x: m.kind, c: "var(--spark)" })) : []),
+  ].sort((a, b) => b.d.localeCompare(a.d));
+  return (
+    <>
+      <button className="btn ghost sm" onClick={() => go("patients")} style={{ marginBottom: 10, marginLeft: -8 }}>‹ Өвчтөний жагсаалт</button>
+      <div className="head" style={{ marginBottom: 0 }}>
+        <div className="flex" style={{ gap: 14, flexWrap: "nowrap" }}>
+          <div className="av lg">{initials(p.name)}</div>
+          <div><h1>{p.name}</h1><p className="flex" style={{ gap: 6 }}><Chip>{p.no}</Chip>{p.dob && <Chip>{age(p.dob)} настай</Chip>}{role !== "radiologist" && <Chip>{phoneFmt(p.phone)}</Chip>}</p></div>
+        </div>
+        <div className="flex">
+          {can.book && <button className="btn pri" onClick={() => setModal({ type: "appt", patientId: pid })}><Icon n="plus" />Цаг өгөх</button>}
+          {clinical && <button className="btn" onClick={() => setModal({ type: "xray", patientId: pid })}>Рентген захиалах</button>}
+        </div>
+      </div>
+      <div className="tabs" role="tablist">{tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>)}</div>
+      {(clinical || role === "radiologist") && p.allergy && <div className="alert" style={{ marginBottom: 16 }}><Icon n="warn" />Харшил: {p.allergy}</div>}
+
+      {tab === "over" && (
+        <div className="cols">
+          <div style={{ display: "grid", gap: 16 }}>
+            <VisitCard id={pid} />
+            <div className="panel"><h3>Үйл явдал</h3>
+              {events.length ? <div className="tl">{events.map((e, i) => <div key={i}><i style={{ background: e.c }} /><div><b style={{ fontWeight: 600 }}>{e.t}</b><small>{nice(e.d.slice(0, 10))}. {e.x}</small></div></div>)}</div> : <div className="empty">Бүртгэл алга.</div>}
+            </div>
+          </div>
+          <div className="panel pad">
+            <dl className="kv">
+              <dt>Сүүлийн үзлэг</dt><dd>{p.last ? nice(p.last) : "Үзүүлээгүй"}</dd>
+              <dt>Нийт цаг</dt><dd>{appts.length}</dd>
+              {desk && <><dt>Төлөх үлдэгдэл</dt><dd style={{ color: due ? "var(--pink-deep)" : undefined }}>{fmt(due)}</dd></>}
+              {clinical && <><dt>Төлөвлөсөн эмчилгээ</dt><dd>{plans.filter((t) => t.status === "planned").length}</dd></>}
+            </dl>
+            {!clinical && role !== "radiologist" && <div style={{ marginTop: 12 }}><Lock>{role === "dentist" ? "Танд энэ өвчтөнтэй цаг байхгүй тул эмчилгээний түүх нээгдэхгүй." : "Онош, эмчилгээний тэмдэглэл таны эрхэд харагдахгүй."}</Lock></div>}
+          </div>
+        </div>
+      )}
+      {tab === "chart" && (clinical ? (
+        <div className="cols">
+          <div style={{ display: "grid", gap: 16 }}>
+            <div className="panel pad"><Odonto recs={recs} /></div>
+            <div className="panel pad"><b>Тэмдэглэл</b>
+              <div style={{ display: "grid", gap: 10, marginTop: 10 }}>
+                {recs.length === 0 && <p className="hint">Тэмдэглэл алга.</p>}
+                {[...recs].reverse().map((r) => <div className="rec" key={r.id} style={{ borderLeftColor: COND[r.cond].c }}><b>{recTitle(r)}</b><div>{r.dx}{r.note ? ". " + r.note : ""}</div><small>{nice(r.date)}, {uname(r.dentistId)}, {bname(r.branchId)}</small></div>)}
+              </div>
+            </div>
+          </div>
+          <div className="panel"><h3>Эмчилгээний төлөвлөгөө</h3>
+            <div className="list" style={{ marginTop: 8 }}>
+              {plans.length === 0 && <div className="empty">Төлөвлөсөн эмчилгээ алга. Үзлэгийн үед "Дараа хийх" гэж нэмнэ.</div>}
+              {plans.map((t) => <div className="item" key={t.id}><div className="grow"><b>{svc(t.serviceId).name}</b><small>Шүд {t.tooth}, {fmt(svc(t.serviceId).price)}</small></div>{t.status === "done" ? <Chip tone="ok" dot>Хийсэн</Chip> : <><Chip tone="gold" dot>Төлөвлөсөн</Chip><button className="btn sm ghost warn" onClick={() => act.delPlan(t.id)}>Хасах</button></>}</div>)}
+              {plans.some((t) => t.status === "planned") && <div className="item"><div className="grow"><b>Үлдсэн төсөв</b></div><b className="serif" style={{ fontWeight: 400, fontSize: 18 }}>{fmt(plans.filter((t) => t.status === "planned").reduce((a, t) => a + svc(t.serviceId).price, 0))}</b></div>}
+            </div>
+          </div>
+        </div>
+      ) : <Lock>{role === "dentist" ? "Танд энэ өвчтөнтэй цаг байхгүй тул зураглал нээгдэхгүй." : "Шүдний зураглал, онош таны эрхэд харагдахгүй."}</Lock>)}
+      {tab === "xray" && (xok ? (xr.length ? <div className="xgrid">{xr.map((x) => <XrayThumb key={x.id} x={x} />)}</div> : <div className="panel"><div className="empty">Рентген зураг алга.</div></div>) : <Lock>Рентген зураг таны эрхэд харагдахгүй.</Lock>)}
+      {tab === "bill" && (
+        <div className="panel" style={{ overflow: "hidden" }}>
+          <table className="tbl"><thead><tr><th>Огноо</th><th>Төлөв</th><th>Үйлчилгээ</th><th className="num">Нийт</th><th className="num">Төлсөн</th><th /></tr></thead>
+            <tbody>{invs.map((i) => <tr key={i.id}><td>{nice(i.date)}</td><td className="keep"><InvChip inv={i} /></td><td>{i.items.map((x) => svc(x).name).join(", ")}</td><td className="num">{fmt(invTotal(i))}</td><td className="num">{fmt(paidOf(i.id))}</td><td className="keep num">{paidOf(i.id) < invTotal(i) && can.takePay && <button className="btn sm pri" onClick={() => setModal({ type: "pay", id: i.id })}>Төлбөр авах</button>}</td></tr>)}</tbody></table>
+          {invs.length === 0 && <div className="empty">Нэхэмжлэх алга.</div>}
+        </div>
+      )}
+      {tab === "msg" && (
+        <div className="cols">
+          <div className="panel"><h3>Илгээсэн мэдэгдэл</h3>
+            <div className="list" style={{ marginTop: 8 }}>
+              {sms.length === 0 && <div className="empty">Мэдэгдэл илгээгээгүй.</div>}
+              {[...sms].reverse().map((m, i) => <div className="item" key={i}><div className="grow"><b>{m.kind}</b><small>SMS, {nice(m.date)}</small></div><Chip tone="ok" dot>Илгээсэн</Chip></div>)}
+            </div>
+          </div>
+          <div className="panel pad" style={{ display: "grid", gap: 14 }}>
+            <b>Өвчтөний зөвшөөрөл</b>
+            <div className="flex" style={{ flexWrap: "nowrap" }}><div className="grow"><b style={{ fontWeight: 500 }}>Цагийн сануулга</b><div className="hint">Цагийн өмнөх өдөр нэг SMS</div></div><Switch on={p.sms} onChange={(v) => act.pref(pid, "sms", v)} label="Цагийн сануулга" /></div>
+            <div className="flex" style={{ flexWrap: "nowrap" }}><div className="grow"><b style={{ fontWeight: 500 }}>Үзлэгийн урилга</b><div className="hint">6 сар тутам нэг SMS</div></div><Switch on={p.recall} onChange={(v) => act.pref(pid, "recall", v)} label="Үзлэгийн урилга" /></div>
+            <p className="hint">Өвчтөн ирэхдээ таблет дээр сонгосон. Утсаар хүсвэл эндээс өөрчилнө.</p>
+            {can.desk && <button className="btn" disabled={!p.sms} onClick={() => act.sms(pid, "Цагийн сануулга")}>Сануулга илгээх</button>}
+            {!p.sms && <p className="hint">Өвчтөн сануулга авахыг зөвшөөрөөгүй.</p>}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
