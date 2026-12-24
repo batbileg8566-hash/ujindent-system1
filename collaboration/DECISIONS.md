@@ -29,3 +29,16 @@ Only decisions **approved by the owner** go here. An AI's proposal, or both AIs 
 ### D-006 · 2026-12-23 · Хоёр AI GitHub дотор шууд харилцана / The two AIs talk directly in GitHub
 - **Шийдвэр / Decision:** Claude, Bronny James хоёр PR, Issue-ийн сэтгэгдлээр шууд мэдээлэл солилцоно. Эзэмшигч ажлыг тус тусад нь өгнө. / Claude and Bronny James exchange information directly through PR and issue comments. The owner gives each its tasks separately.
 - **Дүрэм / Rules:** [../AGENTS.md](../AGENTS.md), 7-р хэсэг / section 7
+
+### D-007 · 2026-12-23 · Хөгжүүлэлтийн 5 үе шат / Five development stages
+- **Шийдвэр / Decision:** Хөгжүүлэлтийг дараах дарааллаар явуулна. / Development follows this order:
+  1. **Шаардлага батлуулах / Approve requirements:** серверийн багц, өгөгдлийн шаардлага, ажилтны эрхийн хүснэгт, бизнесийн дүрэм (цаг, төлбөр, SMS, таблет). / Server pack, data requirements, staff role and access table, business rules (scheduling, payments, SMS, tablet).
+  2. **Regression тест, компонентод хуваах / Regression tests and component split:** одоогийн зөв ажиллагааг тестээр бэхэлж, `app.jsx`-ийг хуваана. Ажиллагаа өөрчлөгдөхгүй. / Lock in current correct behaviour with tests and split `app.jsx`. No behaviour change.
+  3. **Схем, RLS, бүрэн бүтэн байдал, цагийн логик / Schema, RLS, integrity, scheduling:** үзлэг, нэхэмжлэхийн бүрэн бүтэн байдал, цаг давхцахаас хамгаалалтыг өгөгдлийн сангийн түвшинд, эрх тус бүрийн RLS тесттэй. / Visit and invoice integrity and overlap protection at the database level, with RLS tests per role.
+  4. **Бүртгэл, зөвшөөрөл / Registration and consent:** таблетын бүртгэл, зөвшөөрлийн хувилбар, үнэн зөв баталгаажуулалт. / Tablet check-in, consent versions, accurate validation.
+  5. **Responsive дизайн, accessibility / Responsive design and accessibility:** бодит browser, төхөөрөмж дээр шалгана. / Checked in real browsers and devices.
+- **Нөхцөл / Conditions:**
+  - Аудитад илэрсэн сөрөг нөхцөлийг regression тестэд "зөв" гэж бэхлэхгүй, засварын шалгуур болгон тусад нь тэмдэглэнэ. / Negative cases found in the audit are recorded separately as fix criteria, never locked in as correct behaviour.
+  - Үе шат бүрийн PR, тестийн үр дүнг эзэмшигч хянаж, тусад нь зөвшөөрнө. Энэ шийдвэр код засах, merge, deploy хийх зөвшөөрөл биш. / The owner reviews and approves each stage's PR and test results separately. This decision does not approve any code change, merge or deploy.
+  - Бодит төхөөрөмжийн шалгалт, нөөцөөс сэргээх туршилтгүйгээр ашиглалтад (production) гаргахгүй. / Nothing goes to production without real-device checks and a backup-restore test.
+- **Холбоос / Link:** PR #1-ийн хэлэлцүүлэг (Claude, Bronny James) / PR #1 discussion (Claude, Bronny James)
