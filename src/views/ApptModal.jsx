@@ -16,7 +16,7 @@ export function ApptModal({ m }) {
   });
   const [err, setErr] = useState("");
   const set = (k) => (e) => { setErr(""); setF({ ...f, [k]: e.target.value }); };
-  const days = Array.from({ length: 10 }, (_, i) => dayISO(i)).filter((d) => new Date(d + "T00:00:00").getDay() !== 0);
+  const days = Array.from({ length: 10 }, (_, i) => dayISO(i)); /* Өдөр бүр ажиллана (1Б) / Open every day */
   if (!days.includes(f.date)) days.unshift(f.date);
   const submit = () => { const e = act.addAppt(f, req); if (e) setErr(e); };
   return (

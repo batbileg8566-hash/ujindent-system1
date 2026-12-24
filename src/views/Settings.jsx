@@ -1,12 +1,42 @@
-import React from "react";
+import React, { useState } from "react";
 import { useApp } from "../context.js";
-import { ROLES, STAFF } from "../data.js";
+import { ROLES, SERVICES, STAFF } from "../data.js";
 import { Chip } from "../ui.jsx";
-import { bname, initials, uname } from "../utils.js";
+import { bname, fmt, initials, uname } from "../utils.js";
 
 /* ═══════════ ТОХИРГОО ═══════════ */
+/* Үнийн жагсаалт: удирдлага, ахлах эмч засна, түүх хадгалагдана (7А) / Price list with history */
+function Prices() {
+  const { s, act, price } = useApp();
+  const [edit, setEdit] = useState({});
+  return (
+    <div className="panel" style={{ overflow: "hidden" }}>
+      <h3 style={{ paddingBottom: 8 }}>Үнийн жагсаалт</h3>
+      <table className="tbl"><thead><tr><th>Код</th><th>Үйлчилгээ</th><th className="num">Одоогийн үнэ</th><th>Шинэ үнэ</th></tr></thead>
+        <tbody>{SERVICES.map((x) => {
+          const v = edit[x.id] ?? "", n = Number(v);
+          const hist = s.prices.filter((y) => y.serviceId === x.id).length;
+          return (
+            <tr key={x.id}><td className="keep">{x.code}</td><td>{x.name}{hist > 1 && <small className="hint"> {hist - 1} удаа өөрчилсөн</small>}</td><td className="num">{fmt(price(x.id))}</td>
+              <td className="keep"><div className="flex" style={{ flexWrap: "nowrap" }}>
+                <input aria-label={"Шинэ үнэ: " + x.name} value={v} inputMode="numeric" style={{ width: 110 }} onChange={(e) => setEdit({ ...edit, [x.id]: e.target.value.replace(/\D/g, "") })} />
+                <button className="btn sm" disabled={!v || n === price(x.id)} onClick={() => { act.setPrice(x.id, n); setEdit({ ...edit, [x.id]: "" }); }}>Хадгалах</button>
+              </div></td></tr>
+          );
+        })}</tbody></table>
+      <p className="hint" style={{ padding: "8px 0 0" }}>Шинэ үнэ дараагийн нэхэмжлэхээс эхэлнэ. Өмнөх нэхэмжлэх хуучин үнээрээ үлдэнэ.</p>
+    </div>
+  );
+}
+
 export function Settings() {
-  const { s, role } = useApp();
+  const { s, role, can } = useApp();
+  if (role === "head_dentist") return (
+    <>
+      <div className="head"><div><h1>Тохиргоо</h1><p>Үнийн жагсаалт.</p></div></div>
+      <Prices />
+    </>
+  );
   return (
     <>
       <div className="head"><div><h1>Тохиргоо</h1><p>{role === "sysadmin" ? "Хэрэглэгч, салбар, аудит. Өвчтөний мэдээлэл энэ эрхэд харагдахгүй." : "Ажилтан, салбар, аудитын бүртгэл."}</p></div></div>
@@ -23,6 +53,7 @@ export function Settings() {
           </div>
         </div>
       </div>
+      {can.prices && <div style={{ marginTop: 16 }}><Prices /></div>}
     </>
   );
 }

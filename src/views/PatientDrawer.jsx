@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { VisitCard } from "../components/VisitCard.jsx";
 import { useApp } from "../context.js";
 import { TODAY, dayLabel, nice, svc } from "../data.js";
@@ -7,12 +7,13 @@ import { age, fmt, initials, invTotal, phoneFmt } from "../utils.js";
 
 /* ═══════════ ӨВЧТӨНИЙ ТОВЧ САМБАР ═══════════ */
 export function PatientDrawer({ id }) {
-  const { s, role, can, patient, setDrawer, setModal, openPatient, paidOf } = useApp();
+  const { s, role, can, act, patient, setDrawer, setModal, openPatient, paidOf, price } = useApp();
   const p = patient(id); if (!p) return null;
   const next = s.appts.filter((a) => a.patientId === id && a.date >= TODAY && a.status === "confirmed").sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
   const due = s.invoices.filter((i) => i.patientId === id).reduce((t, i) => t + Math.max(0, invTotal(i) - paidOf(i.id)), 0);
   const plans = s.plans.filter((t) => t.patientId === id && t.status === "planned");
   const clinical = can.clinical(id);
+  useEffect(() => { if (clinical) act.readClinical(id); }, [id]);
   return (
     <>
       <div className="scrim" onClick={() => setDrawer(null)} />
@@ -29,7 +30,7 @@ export function PatientDrawer({ id }) {
             {role !== "radiologist" && <><dt>Дараагийн цаг</dt><dd>{next ? `${dayLabel(next.date)} ${next.time}` : "Байхгүй"}</dd></>}
             <dt>Сүүлийн үзлэг</dt><dd>{p.last ? nice(p.last) : "Үзүүлээгүй"}</dd>
             {can.billing && <><dt>Төлөх үлдэгдэл</dt><dd style={{ color: due ? "var(--pink-deep)" : undefined }}>{fmt(due)}</dd></>}
-            {clinical && <><dt>Төлөвлөсөн эмчилгээ</dt><dd>{plans.length ? `${plans.length}, ${fmt(plans.reduce((t, x) => t + svc(x.serviceId).price, 0))}` : "Байхгүй"}</dd></>}
+            {clinical && <><dt>Төлөвлөсөн эмчилгээ</dt><dd>{plans.length ? `${plans.length}, ${fmt(plans.reduce((t, x) => t + price(x.serviceId), 0))}` : "Байхгүй"}</dd></>}
           </dl>
           {!clinical && role !== "radiologist" && <Lock>{role === "dentist" ? "Танд энэ өвчтөнтэй цаг байхгүй тул эмчилгээний түүх нээгдэхгүй." : "Онош, рентген таны эрхэд харагдахгүй."}</Lock>}
         </div>

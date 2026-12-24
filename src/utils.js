@@ -1,4 +1,4 @@
-import { BRANCHES, COND, STAFF, SURF, svc } from "./data.js";
+import { BRANCHES, COND, STAFF, SURF } from "./data.js";
 
 /* ═══════════ ТУСЛАХ ═══════════ */
 export const fmt = (n) => n.toLocaleString("en-US") + "₮";
@@ -19,8 +19,9 @@ export const initials = (n) => n.replace(/\./g, "").split(" ").map((w) => w[0]).
 
 export const uid = (p) => p + Math.random().toString(36).slice(2, 8);
 
-export const ROW = 46, SLOTS = Array.from({ length: 18 }, (_, i) => fromMin(540 + i * 30));
+export const ROW = 46, SLOTS = Array.from({ length: 22 }, (_, i) => fromMin(540 + i * 30)); /* 9:00–19:30, өдөр бүр 9–20 (1Б) */
 
-export const invTotal = (inv) => inv.items.reduce((t, id) => t + svc(id).price, 0);
+/* Нэхэмжлэхийн мөр бүр тухайн үеийн үнийг хадгална / Each invoice line keeps the price at that time */
+export const invTotal = (inv) => inv.items.reduce((t, x) => t + x.price, 0);
 
 export const recTitle = (r) => `Шүд ${r.tooth}: ${COND[r.cond].l}${r.surfaces.length ? " (" + r.surfaces.map((x) => SURF[x]).join(", ") + ")" : ""}`;

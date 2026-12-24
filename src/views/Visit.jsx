@@ -7,7 +7,7 @@ import { age, bname, fmt, initials, recTitle, uid, uname } from "../utils.js";
 
 /* ═══════════ ҮЗЛЭГ (ЭМЧ) ═══════════ */
 export function Visit() {
-  const { s, me, act, patient, visit, setVisit, setDrawer, setModal } = useApp();
+  const { s, me, act, patient, visit, setVisit, setDrawer, setModal, price } = useApp();
   const blank = { tooth: null, surfaces: [], cond: "", dx: "", note: "", svcId: "", when: "today" };
   const [f, setF] = useState(blank);
   const [cart, setCart] = useState([{ key: "k0", serviceId: "s1", tooth: "" }]);
@@ -31,11 +31,11 @@ export function Visit() {
     </>
   );
   const p = patient(visit.patientId);
-  const all = s.records.filter((r) => r.patientId === p.id);
+  const all = s.records.filter((r) => r.patientId === p.id && r.status !== "removed");
   const drafts = all.filter((r) => r.status === "draft" && r.dentistId === me.id);
   const hist = all.filter((r) => r.status === "signed");
   const plans = s.plans.filter((t) => t.patientId === p.id && t.status === "planned" && !cart.some((c) => c.planId === t.id));
-  const total = cart.reduce((t, c) => t + svc(c.serviceId).price, 0);
+  const total = cart.reduce((t, c) => t + price(c.serviceId), 0);
   const cd = COND[f.cond];
   const setCond = (k) => setF({ ...f, cond: k, dx: COND[k].dx, svcId: COND[k].svc, surfaces: COND[k].whole ? [] : f.surfaces });
   const togSurf = (c) => setF({ ...f, surfaces: f.surfaces.includes(c) ? f.surfaces.filter((x) => x !== c) : [...f.surfaces, c] });
@@ -95,13 +95,13 @@ export function Visit() {
           {drafts.length === 0 ? <p className="hint">Хараахан нэмээгүй.</p> : drafts.map((r) => (
             <div className="rec" key={r.id} style={{ display: "flex", gap: 8, borderLeftColor: COND[r.cond].c }}>
               <div className="grow"><b>{recTitle(r)}</b><div>{r.dx}</div></div>
-              <button className="btn sm ghost warn" onClick={() => act.delRecord(r.id)}>Устгах</button>
+              <button className="btn sm ghost warn" onClick={() => act.delRecord(r.id)}>Хасах</button>
             </div>
           ))}
           <b style={{ marginTop: 4 }}>Өнөөдөр хийсэн</b>
           {cart.map((c) => (
             <div key={c.key} className="flex" style={{ flexWrap: "nowrap" }}>
-              <span className="grow">{svc(c.serviceId).name}{c.tooth ? <span className="hint"> шүд {c.tooth}</span> : null}</span><span className="num">{fmt(svc(c.serviceId).price)}</span>
+              <span className="grow">{svc(c.serviceId).name}{c.tooth ? <span className="hint"> шүд {c.tooth}</span> : null}</span><span className="num">{fmt(price(c.serviceId))}</span>
               <button className="btn sm ghost warn" onClick={() => setCart(cart.filter((x) => x.key !== c.key))} aria-label="Үйлчилгээ хасах">×</button>
             </div>
           ))}
@@ -113,7 +113,7 @@ export function Visit() {
             <b style={{ marginTop: 4 }}>Төлөвлөсөн эмчилгээ</b>
             {plans.map((t) => (
               <div key={t.id} className="flex" style={{ flexWrap: "nowrap" }}>
-                <span className="grow">{svc(t.serviceId).name}<span className="hint"> шүд {t.tooth}, {fmt(svc(t.serviceId).price)}</span></span>
+                <span className="grow">{svc(t.serviceId).name}<span className="hint"> шүд {t.tooth}, {fmt(price(t.serviceId))}</span></span>
                 <button className="btn sm" onClick={() => setCart([...cart, { key: uid("k"), serviceId: t.serviceId, tooth: t.tooth, planId: t.id }])}>Өнөөдөр хийлээ</button>
               </div>
             ))}

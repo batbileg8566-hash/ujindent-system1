@@ -7,6 +7,8 @@
 
 > **2026-12-24:** өгөгдлийн сангийн түвшинд 1–13 шийдэгдсэн ([supabase/](../supabase/README.md), `tests/db/`). Дэлгэц сантай холбогдох хүртэл прототипт хэвээр. / Items 1–13 are now handled in the database; the prototype screens keep them until they're connected to it.
 
+> **2026-12-24 (2):** 1–8, 11, 12 дэлгэц дээр засагдсан, `tests/requirements.test.jsx`. 9, 10, 13 өгөгдлийн санд шийдэгдсэн, дэлгэц сантай холбогдоход шалгагдана. 14 нь 4-р, 15 нь 5-р үе шатанд. / Items 1–8, 11 and 12 are fixed in the screens (`tests/requirements.test.jsx`). Items 9, 10 and 13 are handled in the database and get checked once the screens connect to it. Item 14 is stage 4, item 15 stage 5.
+
 | # | Одоо / Now | Шаардлага / Required | Үе шат / Stage |
 |---|---|---|---|
 | 1 | Цаг 9:00–17:30, Ням гарагийг хасдаг / Slots 9:00–17:30, Sundays excluded | Өдөр бүр 9:00–20:00 (5.1) / 9:00–20:00 every day | 3 |

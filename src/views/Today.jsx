@@ -6,7 +6,7 @@ import { ROW, SLOTS, fmt, fromMin, initials, invTotal, toMin, uname } from "../u
 
 /* ═══════════ ХУВААРЬ ═══════════ */
 export function Today() {
-  const { s, me, role, can, inBr, day, setDay, patient, setDrawer, setModal, invStatus, go, act, br } = useApp();
+  const { s, me, role, can, inBr, day, setDay, patient, setDrawer, setModal, invStatus, go, act, br, isDentist } = useApp();
   const [drag, setDrag] = useState(null); const [over, setOver] = useState(null);
   const appts = s.appts.filter((a) => a.date === day && inBr(a) && (role !== "dentist" || a.dentistId === me.id));
   const cols = role === "dentist" ? [me] : DENTISTS.filter((d) => br === "all" || d.branches.includes(br));
@@ -64,7 +64,7 @@ export function Today() {
                 <div className="item" key={a.id}>
                   <div className="av">{initials(patient(a.patientId).name)}</div>
                   <div className="grow"><button className="link" onClick={() => setDrawer(a.patientId)}>{patient(a.patientId).name}</button><small>{uname(a.dentistId)}, {a.time}{a.tablet ? ". Таблетаар бүртгүүлсэн" : ""}</small></div>
-                  {role === "dentist" ? <button className="btn sm pri" onClick={() => act.startVisit(a)}>Үзлэг эхлүүлэх</button> : <Chip tone={wait(a) >= 15 ? "pink" : "gold"}>{wait(a)} мин</Chip>}
+                  {isDentist && a.dentistId === me.id ? <button className="btn sm pri" onClick={() => act.startVisit(a)}>Үзлэг эхлүүлэх</button> : <Chip tone={wait(a) >= 15 ? "pink" : "gold"}>{wait(a)} мин</Chip>}
                 </div>
               ))}
             </div>
