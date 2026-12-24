@@ -1,5 +1,4 @@
 import React, { useState, useMemo, useEffect, useRef, createContext, useContext } from "react";
-import { createRoot } from "react-dom/client";
 import { CSS } from "./styles.js";
 
 /* ═══════════ ЖИШЭЭ ӨГӨГДӨЛ (бодит системд Supabase-ээс ирнэ) ═══════════ */
@@ -131,7 +130,7 @@ const Ctx = createContext(null);
 const useApp = () => useContext(Ctx);
 
 /* ═══════════ ҮНДСЭН АПП ═══════════ */
-function App() {
+export function App() {
   const [s, setS] = useState(INIT);
   const [meId, setMeId] = useState("u3");
   const me = STAFF.find((u) => u.id === meId);
@@ -1156,4 +1155,3 @@ function Settings() {
   );
 }
 
-createRoot(document.getElementById("root")).render(<App />);
