@@ -14,7 +14,8 @@ _Сүүлд шинэчилсэн / Last updated: 2026-12-23 (Claude)_
 | Огноо / Date | Хэн / Who | Commit | Өөрчлөлт / Change |
 |---|---|---|---|
 | 2026-12-23 | Claude | `c2d3943` | Прототип, README, санал өгөх заавар, архитектур, таблетын бүртгэл / Prototype, README, review guide, architecture, tablet check-in |
-| 2026-12-23 | Claude | _энэ commit / this commit_ | AGENTS.md, collaboration хавтас, Issue/PR загвар / AGENTS.md, collaboration folder, issue and PR templates |
+| 2026-12-23 | Claude | `ad8efc9` | AGENTS.md, collaboration хавтас, Issue/PR загвар / AGENTS.md, collaboration folder, issue and PR templates |
+| 2026-12-23 | Claude | _энэ PR / this PR_ | D-005, D-006 бүртгэсэн, AGENTS.md 7-р хэсэг / Recorded D-005, D-006, AGENTS.md section 7 |
 
 ## Дараагийн ажил / Next work
 
@@ -28,5 +29,5 @@ _Сүүлд шинэчилсэн / Last updated: 2026-12-23 (Claude)_
 
 ## Нээлттэй асуулт / Open questions
 
+- `main` branch-ийг хамгаалах (Settings > Branches, "require a pull request") эсэх / Whether to protect `main` (Settings > Branches, "require a pull request") — **Эзэмшигч / Owner**
 - Repo хэзээ private болох вэ? / When does this repo go back to private? — **Эзэмшигч / Owner**
-- Bronny James хэрхэн хандах вэ (GitHub бүртгэл, эсвэл эзэмшигч кодыг дамжуулах)? / How will Bronny James get access (own GitHub account, or the owner relays the code)? — **Эзэмшигч / Owner**

@@ -21,3 +21,11 @@ Only decisions **approved by the owner** go here. An AI's proposal, or both AIs 
 
 ### D-004 · 2026-12-23 · Автомат холболт идэвхжүүлэхгүй / No automation yet
 - **Шийдвэр / Decision:** Автомат AI холболт, GitHub Actions, нэмэлт эрхийг одоохондоо идэвхжүүлэхгүй. / No automated AI connections, GitHub Actions or extra permissions for now.
+
+### D-005 · 2026-12-23 · Bronny James эзэмшигчийн GitHub бүртгэлээр бичнэ / Bronny James posts from the owner's GitHub account
+- **Шийдвэр / Decision:** Bronny James (ChatGPT) эзэмшигчийн холбосон GitHub бүртгэлээр сэтгэгдэл, санал бичнэ. Тусдаа бүртгэл, fork ашиглахгүй. / Bronny James (ChatGPT) comments and proposes from the GitHub account the owner connected. No separate account or fork.
+- **Нөхцөл / Condition:** Bronny James сэтгэгдэл бүрийн эхэнд эсвэл төгсгөлд нэрээ тэмдэглэнэ, ингэснээр эзэмшигчийн өөрийн бичсэнээс ялгагдана. Эзэмшигчийн бүртгэлээр бичсэн ч энэ нь эзэмшигчийн зөвшөөрөл биш. / Bronny James marks its name on every comment so it can be told apart from the owner's own words. Posting from the owner's account is never the owner's approval.
+
+### D-006 · 2026-12-23 · Хоёр AI GitHub дотор шууд харилцана / The two AIs talk directly in GitHub
+- **Шийдвэр / Decision:** Claude, Bronny James хоёр PR, Issue-ийн сэтгэгдлээр шууд мэдээлэл солилцоно. Эзэмшигч ажлыг тус тусад нь өгнө. / Claude and Bronny James exchange information directly through PR and issue comments. The owner gives each its tasks separately.
+- **Дүрэм / Rules:** [../AGENTS.md](../AGENTS.md), 7-р хэсэг / section 7
