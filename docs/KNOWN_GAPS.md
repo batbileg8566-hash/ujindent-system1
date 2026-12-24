@@ -1,0 +1,24 @@
+# Мэдэгдэж буй зөрүү / Known gaps
+
+> Прототип ба батлагдсан [шаардлага](REQUIREMENTS.md)-ын зөрүү. Эдгээрийг regression тестээр "зөв" гэж **бэхлэхгүй**. Засварын шалгуур болгон энд тэмдэглэж, `tests/known-gaps.test.js`-д `todo` болгон үлдээнэ. Засагдах бүрт жинхэнэ тест болно.
+> Gaps between the prototype and the approved requirements. Regression tests do **not** lock these in as correct. They are fix criteria, kept as `todo` items in `tests/known-gaps.test.js`, each becoming a real test when fixed.
+>
+> Аюулгүй байдлын нарийвчилсан олдвор энд орохгүй, эзэмшигчид хувиар. / Detailed security findings are not listed here; they go to the owner privately.
+
+| # | Одоо / Now | Шаардлага / Required | Үе шат / Stage |
+|---|---|---|---|
+| 1 | Цаг 9:00–17:30, Ням гарагийг хасдаг / Slots 9:00–17:30, Sundays excluded | Өдөр бүр 9:00–20:00 (5.1) / 9:00–20:00 every day | 3 |
+| 2 | Ахлах эмчийн эрх байхгүй / No head dentist role | Ахлах эмч (2, 3.1) / Head dentist role | 3 |
+| 3 | Удирдлага онош, харшил, рентген харахгүй / Manager can't see diagnoses, allergies, X-rays | Удирдлага бүгдийг харна, уншилт аудитад (3) / Manager sees all, reads audited | 3 |
+| 4 | Тусдаа үзлэгийн бичлэггүй, нэхэмжлэх цагтай холбогдоно / No separate visit record; invoices link to appointments | `visits` тогтвортой ID-тай (4) / `visits` with stable IDs | 3 |
+| 5 | И-Баримт бүрэн төлөгдсөний дараа / E-receipt only after full payment | Төлбөр бүрт тусдаа (5.4) / One per payment | 3 |
+| 6 | Тариф кодонд бичигдсэн, засах боломжгүй / Price list hard-coded, not editable | Удирдлага, ахлах эмч засна, үнийн түүхтэй (4, 3.1) / Editable, with price history | 3 |
+| 7 | Дахин дуудлага 3/6/12 сарын шүүлтүүр, 6 сарын товч / Recall is a 3/6/12-month filter with a fixed 6-month switch | Эмч өвчтөн бүрт тохируулна (5.8) / Dentist sets it per patient | 3 |
+| 8 | Нэг өвчтөний давхцсан цагийг шалгадаггүй / Patient overlap not checked | Зөвшөөрөхгүй (5.1) / Not allowed | 3 |
+| 9 | Эмчийн хуваарь, баярын өдөр байхгүй / No dentist schedules or holidays | Хуваарь, баярын өдрөөс гадуур цаг авахгүй (5.1) / No booking outside schedules or on holidays | 3 |
+| 10 | "Өнөөдөр" хөтчийн цагаар / "Today" uses the browser clock | Серверийн цаг, Asia/Ulaanbaatar (5.1) / Server time | 3 |
+| 11 | Ноорог тэмдэглэл, төлөвлөгөөг устгадаг / Draft notes and plan items are deleted | Устгахгүй, идэвхгүй болгоно (3.1) ❓ ноорогт хамаарах эсэх / No deletes; deactivate ❓ whether drafts count | 3 |
+| 12 | Уншилтыг аудитад бичдэггүй / Reads are not audited | Эмзэг мэдээллийн уншилт аудитад (6) / Reads of sensitive data audited | 3 |
+| 13 | Эрх зөвхөн дэлгэц дээр шийдэгддэг / Access is enforced only in the screens | Өгөгдлийн сангийн RLS (3) / Database RLS | 3 |
+| 14 | Таблетын маягт хадгалагддаггүй, зөвшөөрлийн хувилбаргүй / Tablet form isn't saved, no consent versions | `patient_consents`, нэг хязгаарлагдсан үйлчилгээ (4, 5.7) / Consents table, one narrow service | 4 |
+| 15 | Утас, таблетын өргөнийг бодит төхөөрөмж дээр шалгаагүй / Phone and tablet layouts not checked on real devices | 380px-ээс, бодит төхөөрөмж (6) / From 380px, real devices | 5 |
