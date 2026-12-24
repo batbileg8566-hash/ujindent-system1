@@ -42,6 +42,8 @@ npm run dev
 
 Дараа нь терминалд гарсан хаягийг (ихэвчлэн http://localhost:5173) хөтөч дээр нээнэ. Таблетын бүртгэл: http://localhost:5173/checkin.html (туршихдаа 99000001 дугаар оруулна).
 
+Тест: `npm test`.
+
 ### Төлөвлөсөн архитектур
 
 Дэлгэрэнгүйг [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)-аас үзнэ үү. Товчхондоо: эмнэлгийн локал сервер дээрх Supabase (PostgreSQL + RLS), эмч нар Tailscale VPN-ээр хандана, вэбсайтын захиалга үүлэн `booking_inbox`-оос гадагш татагдана, өвчтөний мэдээлэл эмнэлгээс гарахгүй.
@@ -92,6 +94,8 @@ npm run dev
 ```
 
 Then open the address shown in the terminal (usually http://localhost:5173). Tablet check-in: http://localhost:5173/checkin.html (try the number 99000001).
+
+Tests: `npm test`.
 
 ### Planned architecture
 
