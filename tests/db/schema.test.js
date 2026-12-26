@@ -208,6 +208,15 @@ describe("үзлэг, нэхэмжлэх / visits and invoices", () => {
 });
 
 describe("бусад дүрэм / other rules", () => {
+  it("ажилтныг зөвхөн админ засна, өөрийгөө идэвхгүй болгохгүй / only the admin edits staff, never their own account", async () => {
+    await as(db, U.manager, `update profiles set is_active = false where id = '${U.dentistB}'`);
+    expect((await db.query(`select is_active from profiles where id = '${U.dentistB}'`)).rows[0].is_active).toBe(true);
+    expect(msg(await as(db, U.sysadmin, `update profiles set is_active = false where id = '${U.sysadmin}'`))).toMatch(/your own/);
+    expect((await as(db, U.sysadmin, `update profiles set role = 'receptionist' where id = '${U.dentistB}'`)).error).toBeUndefined();
+    expect((await as(db, U.sysadmin, `update profiles set is_active = false where id = '${U.dentistA}'`)).error).toBeUndefined();
+    expect(msg(await book(U.reception1, { dentist: U.dentistA, from: at("10:00"), to: at("10:30") }))).toMatch(/active dentist/);
+    expect(msg(await book(U.reception1, { dentist: U.dentistB, from: at("11:00"), to: at("11:30") }))).toMatch(/active dentist/);
+  });
   it("гэр бүлийн өөр хүн нэг утсаар тусдаа хүсэлт илгээнэ / family members can send separate requests from one phone", async () => {
     const ins = (id, name) => db.query(`insert into booking_requests (id, branch_id, name, phone, preferred_at) values ($1, $2, $3, '99000101', $4)`, [id, B.b1, name, at("12:00")]);
     await ins("70000000-0000-0000-0000-000000000001", "Ж. Хүсэлт-1");
