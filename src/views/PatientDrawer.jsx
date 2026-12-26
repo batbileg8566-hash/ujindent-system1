@@ -27,7 +27,7 @@ export function PatientDrawer({ id }) {
           <VisitCard id={id} />
           <dl className="kv">
             {role !== "radiologist" && <><dt>Утас</dt><dd>{phoneFmt(p.phone)}</dd></>}
-            {role !== "radiologist" && <><dt>Дараагийн цаг</dt><dd>{next ? `${dayLabel(next.date)} ${next.time}` : "Байхгүй"}</dd></>}
+            {role !== "radiologist" && <><dt>Дараагийн цаг</dt><dd>{next ? `${dayLabel(next.date)} ${next.time}` : "Байхгүй"}{next && can.cancel(next) && <> <button className="btn sm ghost warn" onClick={() => act.cancelAppt(next.id)}>Цаг цуцлах</button></>}</dd></>}
             <dt>Сүүлийн үзлэг</dt><dd>{p.last ? nice(p.last) : "Үзүүлээгүй"}</dd>
             {can.billing && <><dt>Төлөх үлдэгдэл</dt><dd style={{ color: due ? "var(--pink-deep)" : undefined }}>{fmt(due)}</dd></>}
             {clinical && <><dt>Төлөвлөсөн эмчилгээ</dt><dd>{plans.length ? `${plans.length}, ${fmt(plans.reduce((t, x) => t + price(x.serviceId), 0))}` : "Байхгүй"}</dd></>}

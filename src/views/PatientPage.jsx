@@ -2,14 +2,26 @@ import React, { useEffect, useState } from "react";
 import { Odonto } from "../components/Odonto.jsx";
 import { InvChip, VisitCard } from "../components/VisitCard.jsx";
 import { useApp } from "../context.js";
-import { AST, COND, nice, svc } from "../data.js";
+import { AST, COND, TODAY, dayLabel, nice, svc } from "../data.js";
 import { Chip, Fld, Icon, Lock, Switch } from "../ui.jsx";
 import { age, bname, fmt, initials, invTotal, phoneFmt, recTitle, uname } from "../utils.js";
 import { XrayThumb } from "../views/Xray.jsx";
 
+/* Ахлах эмчийн хяналтын тэмдэглэл, эх тэмдэглэл өөрчлөгдөхгүй / Head dentist's review remark; the note itself never changes */
+function Review({ id }) {
+  const { act } = useApp();
+  const [t, setT] = useState("");
+  return (
+    <div className="flex" style={{ marginTop: 6, flexWrap: "nowrap" }}>
+      <input aria-label="Хяналтын тэмдэглэл" value={t} onChange={(e) => setT(e.target.value)} placeholder="Хяналтын тэмдэглэл" />
+      <button className="btn sm" disabled={!t.trim()} onClick={() => { act.reviewRecord(id, t.trim()); setT(""); }}>Хянасан</button>
+    </div>
+  );
+}
+
 /* ═══════════ ӨВЧТӨНИЙ КАРТ ═══════════ */
 export function PatientPage() {
-  const { s, role, can, act, pid, patient, go, setModal, paidOf, price } = useApp();
+  const { s, me, role, can, act, pid, patient, go, setModal, paidOf, price } = useApp();
   const p = patient(pid);
   const clinical = can.clinical(pid), xok = can.xray(pid), desk = can.billing;
   useEffect(() => { if (clinical) act.readClinical(pid); }, [pid]);
@@ -17,6 +29,7 @@ export function PatientPage() {
   const [tab, setTab] = useState(role === "radiologist" ? "xray" : "over");
   if (!p) return null;
   const appts = s.appts.filter((a) => a.patientId === pid);
+  const next = s.appts.filter((a) => a.patientId === pid && a.date >= TODAY && a.status === "confirmed").sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
   const recs = s.records.filter((r) => r.patientId === pid && r.status === "signed");
   const plans = s.plans.filter((t) => t.patientId === pid && t.status !== "removed");
   const invs = s.invoices.filter((i) => i.patientId === pid);
@@ -57,6 +70,7 @@ export function PatientPage() {
             <dl className="kv">
               <dt>Сүүлийн үзлэг</dt><dd>{p.last ? nice(p.last) : "Үзүүлээгүй"}</dd>
               <dt>Нийт цаг</dt><dd>{appts.length}</dd>
+              {role !== "radiologist" && <><dt>Дараагийн цаг</dt><dd>{next ? `${dayLabel(next.date)} ${next.time}` : "Байхгүй"}{next && can.cancel(next) && <> <button className="btn sm ghost warn" onClick={() => act.cancelAppt(next.id)}>Цаг цуцлах</button></>}</dd></>}
               {desk && <><dt>Төлөх үлдэгдэл</dt><dd style={{ color: due ? "var(--pink-deep)" : undefined }}>{fmt(due)}</dd></>}
               {clinical && <><dt>Төлөвлөсөн эмчилгээ</dt><dd>{plans.filter((t) => t.status === "planned").length}</dd></>}
               <dt>Дахин дуудлага</dt><dd>{p.recallMonths} сар тутам</dd>
@@ -73,7 +87,9 @@ export function PatientPage() {
             <div className="panel pad"><b>Тэмдэглэл</b>
               <div style={{ display: "grid", gap: 10, marginTop: 10 }}>
                 {recs.length === 0 && <p className="hint">Тэмдэглэл алга.</p>}
-                {[...recs].reverse().map((r) => <div className="rec" key={r.id} style={{ borderLeftColor: COND[r.cond].c }}><b>{recTitle(r)}</b><div>{r.dx}{r.note ? ". " + r.note : ""}</div><small>{nice(r.date)}, {uname(r.dentistId)}, {bname(r.branchId)}</small></div>)}
+                {[...recs].reverse().map((r) => <div className="rec" key={r.id} style={{ borderLeftColor: COND[r.cond].c }}><b>{recTitle(r)}</b><div>{r.dx}{r.note ? ". " + r.note : ""}</div><small>{nice(r.date)}, {uname(r.dentistId)}, {bname(r.branchId)}</small>
+                  {s.reviews.filter((v) => v.recordId === r.id).map((v) => <div key={v.id} className="hint">Хяналт, {uname(v.by)}: {v.note}</div>)}
+                  {can.review && r.dentistId !== me.id && <Review id={r.id} />}</div>)}
               </div>
             </div>
           </div>

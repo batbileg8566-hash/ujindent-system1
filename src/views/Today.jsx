@@ -44,7 +44,7 @@ export function Today() {
                 {showNow && <div className="now" style={{ top: (nowMin - 540) / 30 * ROW }} />}
                 {appts.filter((a) => a.dentistId === d.id).map((a) => (
                   <button key={a.id} className={"ap " + a.status + (drag === a.id ? " drag" : "")} style={{ top: (toMin(a.time) - 540) / 30 * ROW + 2, height: a.dur / 30 * ROW - 4 }}
-                    draggable={can.desk && a.status === "confirmed"} onDragStart={(e) => { e.dataTransfer.setData("text/plain", a.id); e.dataTransfer.effectAllowed = "move"; setDrag(a.id); }} onDragEnd={() => { setDrag(null); setOver(null); }}
+                    draggable={can.move(a) && a.status === "confirmed"} onDragStart={(e) => { e.dataTransfer.setData("text/plain", a.id); e.dataTransfer.effectAllowed = "move"; setDrag(a.id); }} onDragEnd={() => { setDrag(null); setOver(null); }}
                     onClick={() => setDrawer(a.patientId)}>
                     <b>{patient(a.patientId)?.name}</b>
                     <span>{a.time}–{fromMin(toMin(a.time) + a.dur)}, {a.type}</span>

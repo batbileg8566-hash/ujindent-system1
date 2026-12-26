@@ -7,7 +7,7 @@ _Сүүлд шинэчилсэн / Last updated: 2026-12-24 (Claude)_
 - **Прототип / Prototype:** React (Vite) апп, хөтөч дээр санах ойн жишээ өгөгдөлтэй ажиллана. Бодит сантай холбогдоогүй. / React (Vite) app with in-memory sample data. No real database yet.
 - **Модулиуд / Modules:** хуваарь, вэб хүсэлт, үзлэг (FDI шүдний зураглал), өвчтөн, рентген, касс, дахин дуудлага, тайлан, тохиргоо, таблетын бүртгэл (`checkin.html`). / Schedule, web requests, visit (FDI tooth chart), patients, X-ray, billing, recall, reports, settings, tablet check-in (`checkin.html`).
 - **Өгөгдлийн сан / Database:** [supabase/](../supabase/README.md) схем, дүрэм, RLS (3-р үе шат, хяналтад). / Schema, rules and RLS (stage 3, in review).
-- **Туршилт / Testing:** `npm test` (Vitest): 72 тест (дэлгэц 35, өгөгдлийн сан 37), үлдсэн 5 зөрүү todo ([KNOWN_GAPS](../docs/KNOWN_GAPS.md)). `npm run build` амжилттай. / `npm test` (Vitest): 72 tests (35 screens, 37 database), 5 remaining gaps as todo. `npm run build` passes.
+- **Туршилт / Testing:** `npm test` (Vitest): 80 тест (дэлгэц 43, өгөгдлийн сан 37), үлдсэн 7 зөрүү todo ([KNOWN_GAPS](../docs/KNOWN_GAPS.md)). `npm run build` амжилттай. / `npm test` (Vitest): 80 tests (43 screens, 37 database), 7 remaining gaps as todo. `npm run build` passes.
 - **Код / Code:** `src/app.jsx` (бүрхүүл / shell), `src/views/`, `src/components/`, `data.js`, `utils.js`, `ui.jsx`, `context.js`.
 - **Шаардлага / Requirements:** [docs/REQUIREMENTS.md](../docs/REQUIREMENTS.md), эзэмшигч баталсан / approved by the owner.
 - **Өгөгдөл / Data:** бүх нэр, утас зохиомол. / All names and phone numbers are made up.

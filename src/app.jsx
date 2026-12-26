@@ -67,6 +67,11 @@ export function App() {
     anyDentist: role === "receptionist" || role === "head_dentist",
     prices: role === "manager" || role === "head_dentist",
     recall: (id) => role === "head_dentist" || treats(id),
+    schedules: role === "head_dentist",
+    review: role === "head_dentist",
+    /* Цаг зөөх, цуцлах: ресепшн салбартаа, эмч өөрийн, ахлах эмч бүгд, цуцлалтыг удирдлага ч хийнэ (3.1) */
+    move: (a) => (role === "receptionist" && myBranches.includes(a.branchId)) || role === "head_dentist" || (role === "dentist" && a.dentistId === me.id),
+    cancel: (a) => role === "manager" || role === "head_dentist" || (role === "receptionist" && myBranches.includes(a.branchId)) || (role === "dentist" && a.dentistId === me.id),
   };
   /* Одоогийн үнэ: түүхийн хамгийн сүүлийн мөр / Current price: the latest row in the history */
   const price = (serviceId) => s.prices.filter((x) => x.serviceId === serviceId).reduce((a, b) => (b.from >= a.from ? b : a)).price;
@@ -83,10 +88,25 @@ export function App() {
     const st = toMin(time), en = st + Number(dur);
     return s.appts.find((a) => a.id !== skip && a.patientId === patientId && a.date === date && !["cancelled", "no_show"].includes(a.status) && toMin(a.time) < en && st < toMin(a.time) + a.dur);
   };
+  /* Хуваарь, баярын өдөр, 20:00, өнгөрсөн цаг (5.1) / Schedule, holidays, 20:00 close, past times */
+  const slotErr = (dentistId, branchId, date, time, dur) => {
+    const st = toMin(time), en = st + Number(dur);
+    const hol = s.holidays.find((h) => h.date === date);
+    if (hol) return `${date} бол баярын өдөр (${hol.name}). Өөр өдөр сонгоно уу.`;
+    if (en > 20 * 60) return `Цаг 20:00-оос хэтэрнэ (${fromMin(en)}). Эмнэлэг 20:00-д хаана.`;
+    if (date === TODAY && st < new Date().getHours() * 60 + new Date().getMinutes()) return "Өнгөрсөн цагт цаг өгөхгүй.";
+    const wd = new Date(date + "T00:00:00").getDay();
+    const sc = s.schedules.find((x) => x.dentistId === dentistId && x.branchId === branchId);
+    if (!sc) return `${uname(dentistId)} эмч ${bname(branchId)} салбарт ажилладаггүй.`;
+    if (!sc.days.includes(wd) || st < toMin(sc.start) || en > toMin(sc.end)) return `${uname(dentistId)} эмчийн хуваарьт багтахгүй (${sc.start}–${sc.end}).`;
+    return null;
+  };
   const clashMsg = (c) => `${uname(c.dentistId)} эмч ${c.time}–${fromMin(toMin(c.time) + c.dur)} цагт ${bname(c.branchId)} салбарт өөр өвчтөнтэй.`;
 
   const act = {
     addAppt(f, req) {
+      const se = slotErr(f.dentistId, f.branchId, f.date, f.time, f.dur);
+      if (se) return se;
       const c = clashOf(f.dentistId, f.date, f.time, f.dur);
       if (c) return clashMsg(c) + " Өөр цаг эсвэл эмч сонгоно уу.";
       const pc = f.patientId !== "new" && patientClash(f.patientId, f.date, f.time, f.dur);
@@ -102,8 +122,13 @@ export function App() {
     },
     moveAppt(id, dentistId, time) {
       const a = s.appts.find((x) => x.id === id); if (!a || (a.dentistId === dentistId && a.time === time)) return;
-      const c = clashOf(dentistId, a.date, time, a.dur, id) || patientClash(a.patientId, a.date, time, a.dur, id);
+      if (!can.move(a)) return;
+      const se = slotErr(dentistId, a.branchId, a.date, time, a.dur);
+      if (se) { say(se + " Цаг зөөгдсөнгүй."); return; }
+      const c = clashOf(dentistId, a.date, time, a.dur, id);
       if (c) { say(clashMsg(c) + " Цаг зөөгдсөнгүй."); return; }
+      const pc = patientClash(a.patientId, a.date, time, a.dur, id);
+      if (pc) { say(`Энэ өвчтөн ${pc.time} цагт өөр цагтай. Цаг зөөгдсөнгүй.`); return; }
       const prev = { dentistId: a.dentistId, time: a.time };
       const put = (v) => setS((p) => ({ ...p, appts: p.appts.map((x) => (x.id === id ? { ...x, ...v } : x)), audit: [log("Цаг зөөсөн", "appointments"), ...p.audit] }));
       put({ dentistId, time });
@@ -166,6 +191,24 @@ export function App() {
       say(full ? `${fmt(amount)} төлөгдлөө. И-Баримт илгээж байна.` : `${fmt(amount)} төлөгдлөө. Энэ төлбөрийн И-Баримт илгээж байна. Үлдэгдэл ${fmt(invTotal(inv) - paidOf(inv.id) - amount)}.`);
       setTimeout(() => setS((p) => ({ ...p, payments: p.payments.map((y) => (y.id === yid ? { ...y, ebarimt: "issued" } : y)),
         invoices: p.invoices.map((i) => (i.id === inv.id ? { ...i, ebarimt: "issued" } : i)), audit: [log("И-Баримт олгосон", "payments"), ...p.audit] })), 1600);
+    },
+    /* Хэзээ ч, төлбөргүй цуцална (14А) / Cancel any time, no fee */
+    cancelAppt(id) {
+      const a = s.appts.find((x) => x.id === id); if (!a || !can.cancel(a)) return;
+      setS((p) => ({ ...p, appts: p.appts.map((x) => (x.id === id ? { ...x, status: "cancelled", cancelledBy: me.id } : x)), audit: [log("Цаг цуцалсан", "appointments"), ...p.audit] }));
+      say(`${patient(a.patientId).name}: ${a.date} ${a.time} цаг цуцлагдлаа. Төлбөргүй.`);
+    },
+    setSchedule(dentistId, branchId, patch) {
+      setS((p) => ({ ...p, schedules: p.schedules.map((x) => (x.dentistId === dentistId && x.branchId === branchId ? { ...x, ...patch } : x)), audit: [log("Эмчийн хуваарь өөрчилсөн", "dentist_schedules"), ...p.audit] }));
+    },
+    addHoliday(date, name) {
+      setS((p) => ({ ...p, holidays: [...p.holidays.filter((h) => h.date !== date), { date, name }], audit: [log("Баярын өдөр нэмсэн", "holidays"), ...p.audit] }));
+    },
+    delHoliday(date) { setS((p) => ({ ...p, holidays: p.holidays.filter((h) => h.date !== date), audit: [log("Баярын өдөр хассан", "holidays"), ...p.audit] })); },
+    /* Ахлах эмч бусдын тэмдэглэлийг хянана, засахгүй / Head dentist reviews, never edits */
+    reviewRecord(recordId, note) {
+      setS((p) => ({ ...p, reviews: [...p.reviews, { id: uid("rv"), recordId, by: me.id, note, date: TODAY }], audit: [log("Тэмдэглэл хянасан", "record_reviews"), ...p.audit] }));
+      say("Хяналтын тэмдэглэл нэмэгдлээ. Эх тэмдэглэл өөрчлөгдөөгүй.");
     },
     setPrice(serviceId, value) {
       setS((p) => ({ ...p, prices: [...p.prices, { serviceId, price: value, from: new Date().toISOString(), by: me.id }], audit: [log("Үнэ өөрчилсөн", "service_prices"), ...p.audit] }));

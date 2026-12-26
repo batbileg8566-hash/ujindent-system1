@@ -116,6 +116,10 @@ export const INIT = {
     { id: "v0", apptId: null, patientId: "p4", dentistId: "u2", branchId: "b1", status: "signed", date: "2026-06-02" },
   ],
   /* Үнийн түүх: шинэ үнэ = шинэ мөр (7А) / Price history: a new price is a new row */
+  /* Эмч бүрийн ажлын хуваарь, баярын өдөр (2Б, 5.1) / Each dentist's schedule and holidays */
+  schedules: STAFF.filter((u) => u.role === "dentist" || u.role === "head_dentist").flatMap((u) => u.branches.map((b) => ({ dentistId: u.id, branchId: b, days: [0, 1, 2, 3, 4, 5, 6], start: "09:00", end: "20:00" }))),
+  holidays: [],
+  reviews: [],
   prices: SERVICES.map((x) => ({ serviceId: x.id, price: x.price, from: "2026-01-01", by: null })),
   sms: [{ patientId: "p1", kind: "Цагийн сануулга", date: dayISO(-1) }],
   audit: [],

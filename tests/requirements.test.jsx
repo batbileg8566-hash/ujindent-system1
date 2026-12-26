@@ -1,5 +1,5 @@
 /* Шаардлагын дагуу засагдсан зөрүү (docs/KNOWN_GAPS.md). / Gaps fixed to match the requirements. */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { renderApp, loginAs, navLabels, goTo, screen, fireEvent, within, USERS } from "./helpers.jsx";
 
 const dialog = (name) => screen.getByRole("dialog", { name });
@@ -130,5 +130,103 @@ describe("4, 11: үзлэг тусдаа, ноорог устгахгүй / sepa
     goTo("Тохиргоо");
     expect(screen.getAllByText("Үзлэг эхэлсэн").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Ноорог идэвхгүй болгосон").length).toBeGreaterThan(0);
+  });
+});
+
+/* Эрхийн хүснэгтийн мөр бүрийг дэлгэцтэй тулгасан нэмэлт шалгуур (REQUIREMENTS 3.1).
+   Extra checks from matching each row of the access table against the screens. */
+const book = (o) => {
+  const dlg = openBooking();
+  if (o.patient) fireEvent.change(field(dlg, "Өвчтөн"), { target: { value: o.patient } });
+  if (o.dentist) fireEvent.change(field(dlg, "Эмч"), { target: { value: o.dentist } });
+  if (o.day !== undefined) fireEvent.change(field(dlg, "Өдөр"), { target: { value: field(dlg, "Өдөр").options[o.day].value } });
+  fireEvent.change(field(dlg, "Эхлэх цаг"), { target: { value: o.time } });
+  if (o.dur) fireEvent.change(field(dlg, "Үргэлжлэх"), { target: { value: String(o.dur) } });
+  fireEvent.click(within(dlg).getByRole("button", { name: "Цаг баталгаажуулах" }));
+  return dlg;
+};
+const openDrawer = (name) => fireEvent.click(screen.getAllByText(name)[0]);
+
+describe("цаг цуцлах, хэзээ ч төлбөргүй (14А) / cancel any time, no fee", () => {
+  it("ресепшн салбарынхаа цагийг цуцална / receptionist cancels in own branch", () => {
+    renderApp();
+    loginAs(USERS.receptionist);
+    openDrawer("Ж. Өвчтөн-4");
+    fireEvent.click(screen.getByRole("button", { name: "Цаг цуцлах" }));
+    expect(screen.getByRole("status").textContent).toMatch(/цуцлагдлаа\. Төлбөргүй/);
+  });
+  it("эмч зөвхөн өөрийн цагийг цуцална / a dentist cancels only own appointments", () => {
+    renderApp();
+    loginAs(USERS.dentistA);
+    goTo("Өвчтөн");
+    fireEvent.click(screen.getByText("Ж. Өвчтөн-4"));
+    expect(screen.getAllByText(/Өнөөдөр 11:00/).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: "Цаг цуцлах" })).toBeNull();
+    goTo("Өвчтөн");
+    fireEvent.click(screen.getByText("Ж. Өвчтөн-6"));
+    expect(screen.getByRole("button", { name: "Цаг цуцлах" })).toBeTruthy();
+  });
+});
+
+describe("цаг зөөх эрх / who can move appointments", () => {
+  const draggable = (name) => screen.getAllByText(name)[0].closest("[draggable]")?.getAttribute("draggable");
+  it("эмч өөрийн цагийг зөөнө, ахлах эмч бүгдийг / dentist moves own, head dentist moves all", () => {
+    renderApp();
+    loginAs(USERS.dentistA);
+    expect(draggable("Ж. Өвчтөн-6")).toBe("true");
+    loginAs(USERS.headDentist);
+    expect(draggable("Ж. Өвчтөн-4")).toBe("true");
+  });
+});
+
+describe("9: хуваарь, баярын өдөр, 20:00 / schedules, holidays, 20:00 close", () => {
+  it("20:00-оос хэтрэх цагийг татгалзана / rejects an appointment ending after 20:00", () => {
+    renderApp();
+    loginAs(USERS.receptionist);
+    const dlg = book({ dentist: USERS.dentistA, time: "19:30", dur: 60 });
+    expect(within(dlg).getByRole("alert").textContent).toMatch(/20:00-оос хэтэрнэ/);
+  });
+  it("өнгөрсөн цагт цаг өгөхгүй / no booking in the past", () => {
+    vi.setSystemTime(new Date(2027, 0, 4, 12, 0, 0));
+    renderApp();
+    loginAs(USERS.receptionist);
+    const dlg = book({ dentist: USERS.dentistA, time: "09:30" });
+    expect(within(dlg).getByRole("alert").textContent).toMatch(/Өнгөрсөн цагт/);
+    vi.setSystemTime(new Date(2027, 0, 4, 8, 0, 0));
+  });
+  it("ахлах эмч хуваарь, баярын өдөр засна, захиалга түүнийг дагана / head dentist edits schedules; booking follows", () => {
+    renderApp();
+    loginAs(USERS.headDentist);
+    goTo("Тохиргоо");
+    fireEvent.change(screen.getByLabelText("Дуусах: А. Эмч, Хан-Уул"), { target: { value: "12:00" } });
+    fireEvent.change(screen.getByLabelText("Баярын огноо"), { target: { value: "2027-01-05" } });
+    fireEvent.change(screen.getByLabelText("Баярын нэр"), { target: { value: "Жишээ баяр" } });
+    fireEvent.click(screen.getByRole("button", { name: "Нэмэх" }));
+    loginAs(USERS.receptionist);
+    let dlg = book({ dentist: USERS.dentistA, time: "17:00" });
+    expect(within(dlg).getByRole("alert").textContent).toMatch(/хуваарьт багтахгүй/);
+    fireEvent.click(within(dlg).getByRole("button", { name: "Болих" }));
+    dlg = book({ dentist: USERS.dentistA, time: "10:00", day: 1 });
+    expect(within(dlg).getByRole("alert").textContent).toMatch(/баярын өдөр/);
+  });
+  it("удирдлага хуваарь засахгүй / manager can't edit schedules", () => {
+    renderApp();
+    loginAs(USERS.manager);
+    goTo("Тохиргоо");
+    expect(screen.queryByRole("heading", { name: "Эмчийн хуваарь" })).toBeNull();
+  });
+});
+
+describe("ахлах эмч бусдын тэмдэглэлийг хянана, засахгүй / head dentist reviews other dentists' notes", () => {
+  it("хяналтын тэмдэглэл нэмэгдэж, эх тэмдэглэл хэвээр / remark added, the note unchanged", () => {
+    renderApp();
+    loginAs(USERS.headDentist);
+    goTo("Өвчтөн");
+    fireEvent.click(screen.getByText("Ж. Өвчтөн-1"));
+    fireEvent.click(screen.getByRole("tab", { name: "Шүдний зураглал" }));
+    fireEvent.change(screen.getAllByLabelText("Хяналтын тэмдэглэл")[0], { target: { value: "Рентгенээр баталгаажуулах" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Хянасан" })[0]);
+    expect(screen.getByText(/Хяналт, А\. Ахлах эмч: Рентгенээр баталгаажуулах/)).toBeTruthy();
+    expect(screen.getAllByText(/Композит ломбо/).length).toBeGreaterThan(0);
   });
 });
