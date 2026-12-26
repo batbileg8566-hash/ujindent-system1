@@ -1,16 +1,16 @@
 import React, { useState } from "react";
 import { useApp } from "../context.js";
-import { AST, DENTISTS, TODAY, dayLabel, iso } from "../data.js";
+import { AST, TODAY, dayLabel, iso } from "../data.js";
 import { Chip } from "../ui.jsx";
 import { ROW, fmt, fromMin, hoursOf, initials, invTotal, slotsFor, toMin, uname } from "../utils.js";
 
 /* ═══════════ ХУВААРЬ ═══════════ */
 export function Today() {
-  const { s, me, role, can, inBr, day, setDay, patient, setDrawer, setModal, invStatus, go, act, br, isDentist } = useApp();
+  const { s, me, role, can, inBr, day, setDay, patient, setDrawer, setModal, invStatus, go, act, br, isDentist, dentists } = useApp();
   const hrs = hoursOf(s.clinicHours, day), SLOTS = slotsFor(hrs), T0 = toMin(hrs[0]);
   const [drag, setDrag] = useState(null); const [over, setOver] = useState(null);
   const appts = s.appts.filter((a) => a.date === day && inBr(a) && (role !== "dentist" || a.dentistId === me.id));
-  const cols = role === "dentist" ? [me] : DENTISTS.filter((d) => br === "all" || d.branches.includes(br));
+  const cols = role === "dentist" ? [me] : dentists.filter((d) => br === "all" || d.branches.includes(br));
   const shift = (n) => { const d = new Date(day + "T00:00:00"); d.setDate(d.getDate() + n); setDay(iso(d)); };
   const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes(), showNow = day === TODAY && nowMin > T0 && nowMin < toMin(hrs[1]);
   const live = appts.filter((a) => !["cancelled", "no_show"].includes(a.status));

@@ -3,7 +3,7 @@ import { CSS } from "./styles.js";
 import { Ctx } from "./context.js";
 import { AST, BRANCHES, INIT, METHODS, ROLES, STAFF, TODAY, VIEWS, WEB_SVC, dayLabel } from "./data.js";
 import { Chip, Icon } from "./ui.jsx";
-import { bname, fmt, fromMin, initials, invTotal, toMin, uid, uname } from "./utils.js";
+import { bname, fmt, fromMin, initials, invTotal, toMin, uid, uname, useStaffNames } from "./utils.js";
 import { ApptModal } from "./views/ApptModal.jsx";
 import { Billing, PayModal } from "./views/Billing.jsx";
 import { Palette } from "./views/Palette.jsx";
@@ -22,7 +22,9 @@ import { Xray, XrayModal } from "./views/Xray.jsx";
 export function App() {
   const [s, setS] = useState(INIT);
   const [meId, setMeId] = useState("u3");
-  const me = STAFF.find((u) => u.id === meId);
+  useStaffNames(s.staff);
+  const me = s.staff.find((u) => u.id === meId);
+  const dentists = s.staff.filter((u) => u.active && (u.role === "dentist" || u.role === "head_dentist"));
   const role = me.role;
   const [view, setView] = useState("today");
   const [pid, setPid] = useState(null);
@@ -42,7 +44,7 @@ export function App() {
   const inBr = (x) => (br === "all" ? myBranches.includes(x.branchId) : x.branchId === br);
   const wb = br === "all" ? myBranches[0] || "b1" : br;
 
-  useEffect(() => { setDrawer(null); setModal(null); setVisit(null); setToast(null); setPal(false); setView(ROLES[STAFF.find((u) => u.id === meId).role].views[0]); }, [meId]);
+  useEffect(() => { setDrawer(null); setModal(null); setVisit(null); setToast(null); setPal(false); setView(ROLES[s.staff.find((u) => u.id === meId).role].views[0]); }, [meId]);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 6000); return () => clearTimeout(t); }, [toast]);
   useEffect(() => { const t = setInterval(() => setTick((x) => x + 1), 30000); return () => clearInterval(t); }, []);
   useEffect(() => {
@@ -69,6 +71,7 @@ export function App() {
     recall: (id) => role === "head_dentist" || treats(id),
     schedules: role === "head_dentist",
     hours: role === "sysadmin",
+    staff: role === "sysadmin",
     review: role === "head_dentist",
     /* Цаг зөөх, цуцлах: ресепшн салбартаа, эмч өөрийн, ахлах эмч бүгд, цуцлалтыг удирдлага ч хийнэ (3.1) */
     move: (a) => (role === "receptionist" && myBranches.includes(a.branchId)) || role === "head_dentist" || (role === "dentist" && a.dentistId === me.id),
@@ -99,6 +102,7 @@ export function App() {
     if (date === TODAY && st < new Date().getHours() * 60 + new Date().getMinutes()) return "Өнгөрсөн цагт цаг өгөхгүй.";
     const wd = new Date(date + "T00:00:00").getDay();
     const sc = s.schedules.find((x) => x.dentistId === dentistId && x.branchId === branchId);
+    if (!dentists.some((d) => d.id === dentistId)) return `${uname(dentistId)} идэвхтэй эмч биш.`;
     if (!sc) return `${uname(dentistId)} эмч ${bname(branchId)} салбарт ажилладаггүй.`;
     if (!sc.days.includes(wd) || st < toMin(sc.start) || en > toMin(sc.end)) return `${uname(dentistId)} эмчийн хуваарьт багтахгүй (${sc.start}–${sc.end}).`;
     return null;
@@ -203,6 +207,32 @@ export function App() {
       setS((p) => ({ ...p, appts: p.appts.map((x) => (x.id === id ? { ...x, status: "cancelled", cancelledBy: me.id } : x)), audit: [log("Цаг цуцалсан", "appointments"), ...p.audit] }));
       say(`${patient(a.patientId).name}: ${a.date} ${a.time} цаг цуцлагдлаа. Төлбөргүй.`);
     },
+    /* Ажилтан: устгахгүй, идэвхгүй болгоно; админ өөрийгөө өөрчлөхгүй / Never deleted; the admin can't change their own account */
+    addStaff(f) {
+      if (!can.staff || !f.name.trim() || !ROLES[f.role]) return "Нэр, эрхээ оруулна уу.";
+      if (f.role !== "sysadmin" && !f.branches.length) return "Дор хаяж нэг салбар сонгоно уу.";
+      const u = { id: uid("u"), name: f.name.trim(), role: f.role, title: ROLES[f.role].label, branches: f.branches, active: true };
+      const sc = ["dentist", "head_dentist"].includes(f.role) ? f.branches.map((b) => ({ dentistId: u.id, branchId: b, days: [0, 1, 2, 3, 4, 5, 6], start: "09:00", end: "20:00" })) : [];
+      setS((p) => ({ ...p, staff: [...p.staff, u], schedules: [...p.schedules, ...sc], audit: [log("Ажилтан нэмсэн", "profiles"), ...p.audit] }));
+      say(`${u.name} нэмэгдлээ.`);
+      return null;
+    },
+    setStaffRole(id, r) {
+      const u = s.staff.find((x) => x.id === id);
+      if (!can.staff || !u || id === me.id || !ROLES[r]) return;
+      if (u.role === "sysadmin" && !s.staff.some((x) => x.id !== id && x.role === "sysadmin" && x.active)) { say("Сүүлчийн идэвхтэй админы эрхийг солихгүй."); return; }
+      const need = ["dentist", "head_dentist"].includes(r) ? u.branches.filter((b) => !s.schedules.some((x) => x.dentistId === id && x.branchId === b)).map((b) => ({ dentistId: id, branchId: b, days: [0, 1, 2, 3, 4, 5, 6], start: "09:00", end: "20:00" })) : [];
+      setS((p) => ({ ...p, staff: p.staff.map((x) => (x.id === id ? { ...x, role: r, title: ROLES[r].label } : x)), schedules: [...p.schedules, ...need], audit: [log("Эрх өөрчилсөн", "profiles"), ...p.audit] }));
+      say(`${u.name}: ${ROLES[r].label} боллоо.`);
+    },
+    setStaffActive(id, active) {
+      const u = s.staff.find((x) => x.id === id);
+      if (!can.staff || !u || id === me.id) return;
+      if (!active && u.role === "sysadmin" && !s.staff.some((x) => x.id !== id && x.role === "sysadmin" && x.active)) { say("Сүүлчийн идэвхтэй админыг идэвхгүй болгохгүй."); return; }
+      const ahead = s.appts.filter((a) => a.dentistId === id && a.date >= TODAY && a.status === "confirmed").length;
+      setS((p) => ({ ...p, staff: p.staff.map((x) => (x.id === id ? { ...x, active } : x)), audit: [log(active ? "Ажилтныг идэвхжүүлсэн" : "Ажилтныг идэвхгүй болгосон", "profiles"), ...p.audit] }));
+      say(active ? `${u.name} дахин идэвхтэй боллоо.` : `${u.name} идэвхгүй боллоо.${ahead ? ` Өмнө өгсөн ${ahead} цагийг өөр эмчид шилжүүлэх хэрэгтэй.` : ""}`);
+    },
     setClinicHours(weekday, open, close) {
       if (!can.hours || open >= close) return;
       setS((p) => ({ ...p, clinicHours: { ...p.clinicHours, [weekday]: [open, close] }, audit: [log("Эмнэлгийн ажлын цаг өөрчилсөн", "clinic_hours"), ...p.audit] }));
@@ -246,7 +276,7 @@ export function App() {
     visit: s.appts.filter((a) => a.dentistId === me.id && a.date === TODAY && a.status === "arrived").length + (role === "head_dentist" ? s.consults.filter((c) => c.status === "open" && c.from !== me.id).length : 0),
     xray: s.xrays.filter((x) => inBr(x) && x.status === "ordered" && can.xray(x.patientId)).length,
   };
-  const ctx = { s, me, role, can, act, price, isDentist, br, wb, inBr, day, setDay, patient, paidOf, invStatus, setDrawer, setModal, go, openPatient, pid, visit, setVisit, say, myBranches, setPal };
+  const ctx = { s, me, role, can, act, price, isDentist, dentists, br, wb, inBr, day, setDay, patient, paidOf, invStatus, setDrawer, setModal, go, openPatient, pid, visit, setVisit, say, myBranches, setPal };
   const grp = (g) => views.filter((v) => VIEWS[v][2] === g);
   const NavBtn = ({ v }) => (
     <button className={"nav" + (cur === v || (cur === "patient" && v === "patients") ? " on" : "")} onClick={() => go(v)} aria-current={cur === v ? "page" : undefined}>
@@ -269,7 +299,7 @@ export function App() {
               <div className="av">{initials(me.name)}</div>
               <div className="grow"><b style={{ fontWeight: 600 }}>{me.name}</b><small>{ROLES[role].label}, солих</small></div>
               <select value={meId} onChange={(e) => setMeId(e.target.value)} aria-label="Нэвтэрсэн хэрэглэгч (жишээ)">
-                {STAFF.map((u) => <option key={u.id} value={u.id}>{u.name} · {ROLES[u.role].label}</option>)}
+                {s.staff.map((u) => <option key={u.id} value={u.id} disabled={!u.active}>{u.name} · {ROLES[u.role].label}{u.active ? "" : " (идэвхгүй)"}</option>)}
               </select>
             </div>
           </div>

@@ -1,17 +1,17 @@
 import React, { useState } from "react";
 import { useApp } from "../context.js";
-import { DENTISTS, TODAY, WEB_SVC, dayISO, dayLabel } from "../data.js";
+import { TODAY, WEB_SVC, dayISO, dayLabel } from "../data.js";
 import { Fld } from "../ui.jsx";
 import { bname, hoursOf, phoneFmt, slotsFor } from "../utils.js";
 
 /* ═══════════ ЦАГ НЭМЭХ ЦОНХ ═══════════ */
 export function ApptModal({ m }) {
-  const { s, me, role, act, setModal, wb, myBranches } = useApp();
+  const { s, me, role, act, setModal, wb, myBranches, dentists } = useApp();
   const req = m.req;
   const match = req ? s.patients.filter((p) => p.phone === req.phone) : [];
   const [f, setF] = useState({
     patientId: m.patientId || (req ? match[0]?.id || "new" : s.patients[0].id),
-    dentistId: role === "dentist" ? me.id : m.dentistId || DENTISTS[0].id,
+    dentistId: role === "dentist" ? me.id : m.dentistId || dentists[0].id,
     date: m.date || req?.date || TODAY, time: m.time || req?.time || "12:00", dur: 30, branchId: req?.branchId || wb, type: req ? WEB_SVC[req.service] : "Үзлэг",
   });
   const [err, setErr] = useState("");
@@ -35,7 +35,7 @@ export function ApptModal({ m }) {
         </Fld>
         {req && match.length > 0 && <p className="hint">Утас таарсан ч автоматаар нэгтгэхгүй. Нэг дугаарыг гэр бүлээрээ хэрэглэдэг тул та сонгоно.</p>}
         <div className="row">
-          <Fld label="Эмч"><select value={f.dentistId} onChange={set("dentistId")} disabled={role === "dentist"}>{DENTISTS.filter((d) => d.branches.includes(f.branchId)).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></Fld>
+          <Fld label="Эмч"><select value={f.dentistId} onChange={set("dentistId")} disabled={role === "dentist"}>{dentists.filter((d) => d.branches.includes(f.branchId)).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></Fld>
           <Fld label="Төрөл"><select value={f.type} onChange={set("type")}>{["Үзлэг", "Ломбо", "Сувгийн эмчилгээ", "Цэвэрлэгээ", "Хүүхдийн үзлэг", "Шүд авалт", "Бүрээс", ...Object.values(WEB_SVC)].filter((v, i, a) => a.indexOf(v) === i).map((t) => <option key={t}>{t}</option>)}</select></Fld>
         </div>
         <div className="row">

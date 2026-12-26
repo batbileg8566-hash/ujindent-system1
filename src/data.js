@@ -119,6 +119,8 @@ export const INIT = {
   /* Эмч бүрийн ажлын хуваарь, баярын өдөр (2Б, 5.1) / Each dentist's schedule and holidays */
   schedules: STAFF.filter((u) => u.role === "dentist" || u.role === "head_dentist").flatMap((u) => u.branches.map((b) => ({ dentistId: u.id, branchId: b, days: [0, 1, 2, 3, 4, 5, 6], start: "09:00", end: "20:00" }))),
   /* Эмнэлгийн ажлын цаг (эзэмшигч, 12-26): Да–Ба 9–18, Бя–Ня 10–17; админ засна. 0 = Ням / Opening hours, 0 = Sunday */
+  /* Ажилтан: админ нэмнэ, эрх солино, идэвхгүй болгоно (эзэмшигч, 12-26) / Staff, managed by the system admin */
+  staff: STAFF.map((u) => ({ ...u, active: true })),
   clinicHours: { 0: ["10:00", "17:00"], 1: ["09:00", "18:00"], 2: ["09:00", "18:00"], 3: ["09:00", "18:00"], 4: ["09:00", "18:00"], 5: ["09:00", "18:00"], 6: ["10:00", "17:00"] },
   holidays: [],
   reviews: [],

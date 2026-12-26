@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useApp } from "../context.js";
-import { ROLES, SERVICES, STAFF, WD } from "../data.js";
+import { BRANCHES, ROLES, SERVICES, WD } from "../data.js";
 import { Chip } from "../ui.jsx";
 import { bname, fmt, initials, uname } from "../utils.js";
 
@@ -80,8 +80,28 @@ function ClinicHours() {
   );
 }
 
+/* Шинэ ажилтан нэмэх: админ (эзэмшигч, 12-26) / Add a staff member, system admin only */
+function AddStaff() {
+  const { act } = useApp();
+  const blank = { name: "", role: "dentist", branches: [BRANCHES[0].id] };
+  const [f, setF] = useState(blank), [err, setErr] = useState("");
+  const tog = (b) => setF({ ...f, branches: f.branches.includes(b) ? f.branches.filter((x) => x !== b) : [...f.branches, b] });
+  return (
+    <div style={{ display: "grid", gap: 8, paddingBottom: 12 }}>
+      <div className="flex">
+        <input aria-label="Шинэ ажилтны нэр" placeholder="Нэр (жишээ: Г. Эмч)" value={f.name} onChange={(e) => { setErr(""); setF({ ...f, name: e.target.value }); }} />
+        <select aria-label="Шинэ ажилтны эрх" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>{Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select>
+        <div className="flex" role="group" aria-label="Шинэ ажилтны салбар">{BRANCHES.map((b) => <button key={b.id} className={"btn sm" + (f.branches.includes(b.id) ? " pri" : "")} aria-pressed={f.branches.includes(b.id)} onClick={() => tog(b.id)}>{b.name}</button>)}</div>
+        <button className="btn sm" onClick={() => { const e = act.addStaff(f); if (e) setErr(e); else setF(blank); }}>Нэмэх</button>
+      </div>
+      {err && <div className="err" role="alert">{err}</div>}
+      <p className="hint">Ажилтныг устгахгүй, идэвхгүй болгоно. Өөрийн эрхийг солих, өөрийгөө идэвхгүй болгох боломжгүй.</p>
+    </div>
+  );
+}
+
 export function Settings() {
-  const { s, role, can } = useApp();
+  const { s, me, role, can, act } = useApp();
   if (role === "head_dentist") return (
     <>
       <div className="head"><div><h1>Тохиргоо</h1><p>Үнийн жагсаалт, эмчийн хуваарь.</p></div></div>
@@ -96,8 +116,11 @@ export function Settings() {
       <div className="cols">
         <div className="panel" style={{ overflow: "hidden" }}>
           <h3 style={{ paddingBottom: 8 }}>Ажилтан</h3>
+          {can.staff && <AddStaff />}
           <table className="tbl"><thead><tr><th>Нэр</th><th>Эрх</th><th>Салбар</th></tr></thead>
-            <tbody>{STAFF.map((u) => <tr key={u.id}><td><div className="flex" style={{ flexWrap: "nowrap" }}><div className="av">{initials(u.name)}</div><b style={{ fontWeight: 600 }}>{u.name}</b></div></td><td className="keep"><Chip tone="peri">{ROLES[u.role].label}</Chip></td><td className="keep">{u.role === "manager" ? "Бүх салбар" : u.branches.map(bname).join(", ") || "Байхгүй"}</td></tr>)}</tbody></table>
+            <tbody>{s.staff.map((u) => <tr key={u.id}><td><div className="flex" style={{ flexWrap: "nowrap" }}><div className="av">{initials(u.name)}</div><b style={{ fontWeight: 600 }}>{u.name}</b>{!u.active && <Chip>Идэвхгүй</Chip>}</div></td><td className="keep">{can.staff && u.id !== me.id
+                ? <select aria-label={"Эрх: " + u.name} value={u.role} onChange={(e) => act.setStaffRole(u.id, e.target.value)}>{Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select>
+                : <Chip tone="peri">{ROLES[u.role].label}</Chip>}{can.staff && u.id !== me.id && <> <button className={"btn sm" + (u.active ? " ghost warn" : "")} onClick={() => act.setStaffActive(u.id, !u.active)}>{u.active ? "Идэвхгүй болгох" : "Идэвхжүүлэх"}</button></>}</td><td className="keep">{u.role === "manager" ? "Бүх салбар" : u.branches.map(bname).join(", ") || "Байхгүй"}</td></tr>)}</tbody></table>
         </div>
         <div className="panel"><h3>Аудитын бүртгэл</h3>
           <div className="list" style={{ marginTop: 8 }}>

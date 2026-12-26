@@ -299,3 +299,52 @@ describe("ахлах эмчээс зөвлөгөө авах, заавал биш
     expect(screen.getByText(/А\. Ахлах эмч: Рентгенээр шалгаад хий/)).toBeTruthy();
   });
 });
+
+describe("ажилтны удирдлага: системийн админ (эзэмшигч, 12-26) / staff management by the system admin", () => {
+  const dentistNames = () => { const dlg = openBooking(); const n = [...field(dlg, "Эмч").options].map((o) => o.textContent); fireEvent.click(within(dlg).getByRole("button", { name: "Болих" })); return n; };
+  it("эмч нэмэхэд цаг өгөх жагсаалтад орно / a new dentist can be booked", () => {
+    renderApp();
+    loginAs(USERS.sysadmin);
+    goTo("Тохиргоо");
+    fireEvent.change(screen.getByLabelText("Шинэ ажилтны нэр"), { target: { value: "Г. Эмч" } });
+    fireEvent.click(screen.getByRole("button", { name: "Нэмэх" }));
+    expect(screen.getAllByText("Г. Эмч").length).toBeGreaterThan(0);
+    loginAs(USERS.receptionist);
+    expect(dentistNames()).toContain("Г. Эмч");
+  });
+  it("эрх солиход, идэвхгүй болгоход эмчийн жагсаалтаас гарна / changing a role or deactivating removes a dentist", () => {
+    renderApp();
+    loginAs(USERS.sysadmin);
+    goTo("Тохиргоо");
+    fireEvent.change(screen.getByLabelText("Эрх: Б. Эмч"), { target: { value: "receptionist" } });
+    const row = screen.getByLabelText("Эрх: А. Эмч").closest("tr");
+    fireEvent.click(within(row).getByRole("button", { name: "Идэвхгүй болгох" }));
+    expect(within(row).getByText("Идэвхгүй")).toBeTruthy();
+    const login = screen.getByLabelText("Нэвтэрсэн хэрэглэгч (жишээ)");
+    expect([...login.options].find((o) => o.value === USERS.dentistA).disabled).toBe(true);
+    loginAs(USERS.receptionist);
+    const names = dentistNames();
+    expect(names).not.toContain("А. Эмч");
+    expect(names).not.toContain("Б. Эмч");
+  });
+  it("админ өөрийгөө өөрчлөхгүй, бусад эрх ажилтан засахгүй / the admin can't change their own account; others can't edit staff", () => {
+    renderApp();
+    loginAs(USERS.sysadmin);
+    goTo("Тохиргоо");
+    expect(screen.getByLabelText("Эрх: Б. Эмч")).toBeTruthy();
+    expect(screen.queryByLabelText("Эрх: Системийн админ")).toBeNull();
+    const own = screen.getAllByRole("row").find((r) => r.querySelector("td b")?.textContent === "Системийн админ");
+    expect(within(own).queryByRole("button", { name: "Идэвхгүй болгох" })).toBeNull();
+    loginAs(USERS.manager);
+    goTo("Тохиргоо");
+    expect(screen.queryByLabelText("Шинэ ажилтны нэр")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Идэвхгүй болгох" })).toBeNull();
+  });
+  it("нэргүй бол нэмэхгүй / a name is required", () => {
+    renderApp();
+    loginAs(USERS.sysadmin);
+    goTo("Тохиргоо");
+    fireEvent.click(screen.getByRole("button", { name: "Нэмэх" }));
+    expect(screen.getByRole("alert").textContent).toMatch(/Нэр/);
+  });
+});

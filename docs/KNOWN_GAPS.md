@@ -15,6 +15,8 @@
 
 > **2026-12-26 (3):** эзэмшигчийн шийдвэрээр ажлын цаг Да–Ба 9–18, Бя–Ня 10–17 боллоо, системийн админ Тохиргоо дээр өөрчилнө. Өгөгдлийн сан (`clinic_hours`) ба дэлгэц хоёуланд тест бий. / Owner decision: opening hours are now Mon–Fri 9–18 and Sat–Sun 10–17, changed by the system admin in Settings. Tested in both the database (`clinic_hours`) and the screens.
 
+> **2026-12-26 (4):** эзэмшигчийн шийдвэрээр системийн админ ажилтан нэмнэ, эрх солино, идэвхгүй болгоно. Устгахгүй, админ өөрийгөө өөрчлөхгүй, сүүлчийн идэвхтэй админ үлдэнэ. Идэвхгүй эмчид цаг өгөхгүй. Сан ба дэлгэцэнд тест бий. / Owner decision: the system admin adds staff, changes roles and deactivates accounts. Never deleted; the admin can't change their own account; the last active admin stays; inactive dentists can't be booked. Tested in the database and the screens.
+
 | # | Одоо / Now | Шаардлага / Required | Үе шат / Stage |
 |---|---|---|---|
 | 1 | Цаг 9:00–17:30, Ням гарагийг хасдаг / Slots 9:00–17:30, Sundays excluded | Да–Ба 9–18, Бя–Ня 10–17, админ засна (5.1) / Mon–Fri 9–18, Sat–Sun 10–17, admin-editable | 3 |

@@ -1,4 +1,7 @@
 import { BRANCHES, COND, STAFF, SURF } from "./data.js";
+/* Нэрийг одоогийн ажилтны жагсаалтаас / Names come from the current staff list */
+let REG = STAFF;
+export const useStaffNames = (list) => { REG = list; };
 
 /* ═══════════ ТУСЛАХ ═══════════ */
 export const fmt = (n) => n.toLocaleString("en-US") + "₮";
@@ -11,7 +14,7 @@ export const age = (dob) => Math.floor((Date.now() - new Date(dob)) / 3155760000
 
 export const phoneFmt = (p) => p.slice(0, 4) + "-" + p.slice(4);
 
-export const uname = (id) => STAFF.find((u) => u.id === id)?.name || "";
+export const uname = (id) => REG.find((u) => u.id === id)?.name || "";
 
 export const bname = (id) => BRANCHES.find((b) => b.id === id)?.name || "";
 

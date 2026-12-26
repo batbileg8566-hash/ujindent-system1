@@ -82,7 +82,7 @@
 | Эмчийн хуваарь засах / Edit dentist schedules | ○ | ○ | ○ | ● | ○ | ○ |
 | Тайлан гаргах, унших / Produce, read reports | ○ | ● | ◐ өөрийн / own | ● | ○ | ○ |
 | Өгөгдөл экспортлох / Export data | ○ | ◐ тайлан, аудитад бичигдэнэ / reports, audited | ○ | ◐ тайлан, аудитад бичигдэнэ / reports, audited | ○ | ○ |
-| Хэрэглэгч, эрх, салбар засах / Edit users, roles, branches | ● | ○ | ○ | ○ | ○ | ○ |
+| Хэрэглэгч, эрх, салбар засах / Edit users, roles, branches. Нэмэх, эрх солих, идэвхгүй болгох; өөрийгөө биш (2026-12-26) / add, change role, deactivate; never their own account | ● | ○ | ○ | ○ | ○ | ○ |
 
 **Таблет / Tablet:** өгөгдлийн санг шууд уншихгүй. Зөвхөн нэг хязгаарлагдсан үйлчилгээгээр (утсаар таних, маягт илгээх) ажиллана. / The tablet never reads the database directly; it uses one narrow service (identify by phone, submit the form).
 
