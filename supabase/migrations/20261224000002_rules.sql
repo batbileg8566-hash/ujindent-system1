@@ -63,6 +63,22 @@ do $$ declare t text; begin
 end $$;
 
 -- ───────────── Өвчтөн нэгтгэх, идэвхгүй болгох: удирдлага / Merge, deactivate: manager ─────────────
+-- Ажилтан: админ өөрийгөө идэвхгүй болгохгүй, эрхээ солихгүй; сүүлчийн идэвхтэй админыг хадгална (эзэмшигч, 2026-12-26)
+-- Staff: the admin can't deactivate or re-role themselves, and the last active admin stays
+create function profiles_guard() returns trigger language plpgsql as $$
+begin
+  if current_user = 'authenticated' and new.id = auth.uid()
+     and (new.role <> old.role or new.is_active <> old.is_active) then
+    raise exception 'cannot change your own role or deactivate yourself';
+  end if;
+  if old.role = 'sysadmin' and old.is_active and (new.role <> 'sysadmin' or not new.is_active)
+     and not exists (select 1 from profiles where role = 'sysadmin' and is_active and id <> old.id) then
+    raise exception 'the last active system admin must stay';
+  end if;
+  return new;
+end $$;
+create trigger profiles_guard before update on profiles for each row execute function profiles_guard();
+
 create function patients_guard() returns trigger language plpgsql as $$
 begin
   if (new.is_active is distinct from old.is_active or new.merged_into_id is distinct from old.merged_into_id)
