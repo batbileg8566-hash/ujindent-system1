@@ -68,6 +68,7 @@ export function App() {
     prices: role === "manager" || role === "head_dentist",
     recall: (id) => role === "head_dentist" || treats(id),
     schedules: role === "head_dentist",
+    hours: role === "sysadmin",
     review: role === "head_dentist",
     /* Цаг зөөх, цуцлах: ресепшн салбартаа, эмч өөрийн, ахлах эмч бүгд, цуцлалтыг удирдлага ч хийнэ (3.1) */
     move: (a) => (role === "receptionist" && myBranches.includes(a.branchId)) || role === "head_dentist" || (role === "dentist" && a.dentistId === me.id),
@@ -93,7 +94,8 @@ export function App() {
     const st = toMin(time), en = st + Number(dur);
     const hol = s.holidays.find((h) => h.date === date);
     if (hol) return `${date} бол баярын өдөр (${hol.name}). Өөр өдөр сонгоно уу.`;
-    if (en > 20 * 60) return `Цаг 20:00-оос хэтэрнэ (${fromMin(en)}). Эмнэлэг 20:00-д хаана.`;
+    const [o, c] = s.clinicHours[new Date(date + "T00:00:00").getDay()];
+    if (st < toMin(o) || en > toMin(c)) return `Эмнэлгийн ажлын цагаас гадуур. Энэ өдөр ${o}–${c} ажиллана.`;
     if (date === TODAY && st < new Date().getHours() * 60 + new Date().getMinutes()) return "Өнгөрсөн цагт цаг өгөхгүй.";
     const wd = new Date(date + "T00:00:00").getDay();
     const sc = s.schedules.find((x) => x.dentistId === dentistId && x.branchId === branchId);
@@ -200,6 +202,10 @@ export function App() {
       const a = s.appts.find((x) => x.id === id); if (!a || !can.cancel(a)) return;
       setS((p) => ({ ...p, appts: p.appts.map((x) => (x.id === id ? { ...x, status: "cancelled", cancelledBy: me.id } : x)), audit: [log("Цаг цуцалсан", "appointments"), ...p.audit] }));
       say(`${patient(a.patientId).name}: ${a.date} ${a.time} цаг цуцлагдлаа. Төлбөргүй.`);
+    },
+    setClinicHours(weekday, open, close) {
+      if (!can.hours || open >= close) return;
+      setS((p) => ({ ...p, clinicHours: { ...p.clinicHours, [weekday]: [open, close] }, audit: [log("Эмнэлгийн ажлын цаг өөрчилсөн", "clinic_hours"), ...p.audit] }));
     },
     setSchedule(dentistId, branchId, patch) {
       setS((p) => ({ ...p, schedules: p.schedules.map((x) => (x.dentistId === dentistId && x.branchId === branchId ? { ...x, ...patch } : x)), audit: [log("Эмчийн хуваарь өөрчилсөн", "dentist_schedules"), ...p.audit] }));

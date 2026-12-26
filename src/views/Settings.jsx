@@ -59,6 +59,27 @@ function Schedules() {
   );
 }
 
+/* Эмнэлгийн ажлын цаг: системийн админ засна (эзэмшигч, 12-26) / Clinic opening hours, edited by the system admin */
+const CLOCK = Array.from({ length: 31 }, (_, i) => String(7 + Math.floor(i / 2)).padStart(2, "0") + (i % 2 ? ":30" : ":00"));
+function ClinicHours() {
+  const { s, act } = useApp();
+  return (
+    <div className="panel" style={{ overflow: "hidden" }}>
+      <h3 style={{ paddingBottom: 8 }}>Эмнэлгийн ажлын цаг</h3>
+      <table className="tbl"><thead><tr><th>Гараг</th><th>Нээх</th><th>Хаах</th></tr></thead>
+        <tbody>{[1, 2, 3, 4, 5, 6, 0].map((d) => {
+          const [o, c] = s.clinicHours[d];
+          return (
+            <tr key={d}><td>{["Ням", "Даваа", "Мягмар", "Лхагва", "Пүрэв", "Баасан", "Бямба"][d]}</td>
+              <td className="keep"><select aria-label={"Нээх цаг: " + WD[d]} value={o} onChange={(e) => act.setClinicHours(d, e.target.value, c)}>{CLOCK.filter((h) => h < c).map((h) => <option key={h}>{h}</option>)}</select></td>
+              <td className="keep"><select aria-label={"Хаах цаг: " + WD[d]} value={c} onChange={(e) => act.setClinicHours(d, o, e.target.value)}>{CLOCK.filter((h) => h > o).map((h) => <option key={h}>{h}</option>)}</select></td></tr>
+          );
+        })}</tbody></table>
+      <p className="hint" style={{ padding: "8px 0 0" }}>Цаг захиалга, хуваарийн хүснэгт энэ цагийг дагана. Өмнө өгсөн цаг хэвээр үлдэнэ.</p>
+    </div>
+  );
+}
+
 export function Settings() {
   const { s, role, can } = useApp();
   if (role === "head_dentist") return (
@@ -71,6 +92,7 @@ export function Settings() {
   return (
     <>
       <div className="head"><div><h1>Тохиргоо</h1><p>{role === "sysadmin" ? "Хэрэглэгч, салбар, аудит. Өвчтөний мэдээлэл энэ эрхэд харагдахгүй." : "Ажилтан, салбар, аудитын бүртгэл."}</p></div></div>
+      {can.hours && <div style={{ marginBottom: 16 }}><ClinicHours /></div>}
       <div className="cols">
         <div className="panel" style={{ overflow: "hidden" }}>
           <h3 style={{ paddingBottom: 8 }}>Ажилтан</h3>

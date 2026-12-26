@@ -13,9 +13,11 @@
 
 > **2026-12-26 (2):** эзэмшигчийн зарчим: баталгаажсан үзлэг, эмчилгээний түүх засагдахгүй, дахин нээгдэхгүй; баталгаажуулахаас өмнө ахлах эмчээс заавал биш зөвлөгөө авна ([REQUIREMENTS](REQUIREMENTS.md) 5.3). Хоёуланд тест бий. / Owner principle: a signed visit and its treatment history can't be edited or reopened; an optional consult with the head dentist before signing. Both have tests.
 
+> **2026-12-26 (3):** эзэмшигчийн шийдвэрээр ажлын цаг Да–Ба 9–18, Бя–Ня 10–17 боллоо, системийн админ Тохиргоо дээр өөрчилнө. Өгөгдлийн сан (`clinic_hours`) ба дэлгэц хоёуланд тест бий. / Owner decision: opening hours are now Mon–Fri 9–18 and Sat–Sun 10–17, changed by the system admin in Settings. Tested in both the database (`clinic_hours`) and the screens.
+
 | # | Одоо / Now | Шаардлага / Required | Үе шат / Stage |
 |---|---|---|---|
-| 1 | Цаг 9:00–17:30, Ням гарагийг хасдаг / Slots 9:00–17:30, Sundays excluded | Өдөр бүр 9:00–20:00 (5.1) / 9:00–20:00 every day | 3 |
+| 1 | Цаг 9:00–17:30, Ням гарагийг хасдаг / Slots 9:00–17:30, Sundays excluded | Да–Ба 9–18, Бя–Ня 10–17, админ засна (5.1) / Mon–Fri 9–18, Sat–Sun 10–17, admin-editable | 3 |
 | 2 | Ахлах эмчийн эрх байхгүй / No head dentist role | Ахлах эмч (2, 3.1) / Head dentist role | 3 |
 | 3 | Удирдлага онош, харшил, рентген харахгүй / Manager can't see diagnoses, allergies, X-rays | Удирдлага бүгдийг харна, уншилт аудитад (3) / Manager sees all, reads audited | 3 |
 | 4 | Тусдаа үзлэгийн бичлэггүй, нэхэмжлэх цагтай холбогдоно / No separate visit record; invoices link to appointments | `visits` тогтвортой ID-тай (4) / `visits` with stable IDs | 3 |

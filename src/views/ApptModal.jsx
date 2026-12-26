@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useApp } from "../context.js";
 import { DENTISTS, TODAY, WEB_SVC, dayISO, dayLabel } from "../data.js";
 import { Fld } from "../ui.jsx";
-import { SLOTS, bname, phoneFmt } from "../utils.js";
+import { bname, hoursOf, phoneFmt, slotsFor } from "../utils.js";
 
 /* ═══════════ ЦАГ НЭМЭХ ЦОНХ ═══════════ */
 export function ApptModal({ m }) {
@@ -40,7 +40,7 @@ export function ApptModal({ m }) {
         </div>
         <div className="row">
           <Fld label="Өдөр"><select value={f.date} onChange={set("date")}>{days.map((d) => <option key={d} value={d}>{dayLabel(d)}</option>)}</select></Fld>
-          <Fld label="Эхлэх цаг"><select value={f.time} onChange={set("time")}>{SLOTS.map((t) => <option key={t}>{t}</option>)}</select></Fld>
+          <Fld label="Эхлэх цаг"><select value={f.time} onChange={set("time")}>{slotsFor(hoursOf(s.clinicHours, f.date)).map((t) => <option key={t}>{t}</option>)}</select></Fld>
           <Fld label="Үргэлжлэх"><select value={f.dur} onChange={set("dur")}>{[30, 45, 60, 90].map((d) => <option key={d} value={d}>{d} минут</option>)}</select></Fld>
         </div>
         {myBranches.length > 1 && <Fld label="Салбар"><select value={f.branchId} onChange={set("branchId")}>{myBranches.map((b) => <option key={b} value={b}>{bname(b)}</option>)}</select></Fld>}

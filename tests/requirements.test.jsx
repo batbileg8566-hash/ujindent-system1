@@ -6,16 +6,39 @@ const dialog = (name) => screen.getByRole("dialog", { name });
 const field = (dlg, label) => within(dlg).getByText(label).closest("label").querySelector("select,input");
 const openBooking = () => { fireEvent.click(screen.getByRole("button", { name: /Цаг нэмэх/ })); return dialog("Цаг нэмэх"); };
 
-describe("1: ажлын цаг 9–20, өдөр бүр / hours 9:00–20:00 every day", () => {
-  it("19:30-д цаг авна, Ням гараг сонгогдоно / books at 19:30 and offers Sundays", () => {
+describe("1: ажлын цаг Да–Ба 9–18, Бя–Ня 10–17, админ засна (эзэмшигч, 12-26) / opening hours, admin-editable", () => {
+  const timeOptions = (dlg) => [...field(dlg, "Эхлэх цаг").options].map((o) => o.value);
+  it("Даваа 17:30 хүртэл цаг өгнө, Ням гараг сонгогдоно / Monday slots end at 17:30; Sundays offered", () => {
     renderApp();
     loginAs(USERS.receptionist);
     const dlg = openBooking();
+    expect(timeOptions(dlg)[0]).toBe("09:00");
+    expect(timeOptions(dlg).at(-1)).toBe("17:30");
     expect([...field(dlg, "Өдөр").options].some((o) => / Ня$/.test(o.textContent))).toBe(true);
     fireEvent.change(field(dlg, "Эмч"), { target: { value: USERS.dentistA } });
-    fireEvent.change(field(dlg, "Эхлэх цаг"), { target: { value: "19:30" } });
+    fireEvent.change(field(dlg, "Эхлэх цаг"), { target: { value: "17:30" } });
     fireEvent.click(within(dlg).getByRole("button", { name: "Цаг баталгаажуулах" }));
-    expect(screen.getByRole("status").textContent).toMatch(/19:30 цаг баталгаажлаа/);
+    expect(screen.getByRole("status").textContent).toMatch(/17:30 цаг баталгаажлаа/);
+  });
+  it("Бямба гараг 10:00–16:30 / Saturday slots 10:00–16:30", () => {
+    renderApp();
+    loginAs(USERS.receptionist);
+    const dlg = openBooking();
+    fireEvent.change(field(dlg, "Өдөр"), { target: { value: "2027-01-09" } });
+    expect(timeOptions(dlg)[0]).toBe("10:00");
+    expect(timeOptions(dlg).at(-1)).toBe("16:30");
+  });
+  it("системийн админ ажлын цагийг өөрчилнө, бусад өөрчлөхгүй / the system admin changes hours; no one else can", () => {
+    renderApp();
+    loginAs(USERS.manager);
+    goTo("Тохиргоо");
+    expect(screen.queryByRole("heading", { name: "Эмнэлгийн ажлын цаг" })).toBeNull();
+    loginAs(USERS.sysadmin);
+    goTo("Тохиргоо");
+    fireEvent.change(screen.getByLabelText("Хаах цаг: Да"), { target: { value: "20:00" } });
+    loginAs(USERS.receptionist);
+    const dlg = openBooking();
+    expect(timeOptions(dlg).at(-1)).toBe("19:30");
   });
 });
 
@@ -179,12 +202,12 @@ describe("цаг зөөх эрх / who can move appointments", () => {
   });
 });
 
-describe("9: хуваарь, баярын өдөр, 20:00 / schedules, holidays, 20:00 close", () => {
-  it("20:00-оос хэтрэх цагийг татгалзана / rejects an appointment ending after 20:00", () => {
+describe("9: хуваарь, баярын өдөр, хаах цаг / schedules, holidays, closing time", () => {
+  it("хаах цагаас хэтрэх цагийг татгалзана / rejects an appointment ending after closing", () => {
     renderApp();
     loginAs(USERS.receptionist);
-    const dlg = book({ dentist: USERS.dentistA, time: "19:30", dur: 60 });
-    expect(within(dlg).getByRole("alert").textContent).toMatch(/20:00-оос хэтэрнэ/);
+    const dlg = book({ dentist: USERS.dentistA, time: "17:30", dur: 60 });
+    expect(within(dlg).getByRole("alert").textContent).toMatch(/ажлын цагаас гадуур\. Энэ өдөр 09:00–18:00/);
   });
   it("өнгөрсөн цагт цаг өгөхгүй / no booking in the past", () => {
     vi.setSystemTime(new Date(2027, 0, 4, 12, 0, 0));

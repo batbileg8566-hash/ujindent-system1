@@ -119,7 +119,7 @@
 2. Цуцалсан, ирээгүй цаг давхцалд тооцогдохгүй. / Cancelled and no-show appointments don't count as overlaps.
 3. Эмч зөвхөн бүртгэлтэй салбартаа цаг авна. / A dentist can only be booked at a branch they belong to.
 4. Цагийн алхам 30 минут, үргэлжлэх хугацаа үйлчилгээгээр. / 30-minute slots; duration depends on the service.
-5. Ажлын цаг: өдөр бүр 9:00–20:00 (1Б). / Opening hours: 9:00–20:00 every day.
+5. Ажлын цаг: Даваа–Баасан 9:00–18:00, Бямба–Ням 10:00–17:00. Системийн админ өөрчилнө (эзэмшигч, 2026-12-26; 1Б-г орлоно). / Opening hours: Mon–Fri 9:00–18:00, Sat–Sun 10:00–17:00; the system admin can change them (owner, 2026-12-26; replaces 1Б).
 6. Цаг зөвхөн эмчийн ажлын хуваарьт, баярын өдрөөс гадуур авагдана. / Appointments only fit inside the dentist's schedule and outside holidays.
 7. Хоёр хүн нэгэн зэрэг нэг цагийг авахад нэг нь л амжилттай болно. / If two people book the same slot at once, only one succeeds.
 8. Өвчтөн хэзээ ч, торгуульгүй цуцалж болно (14А). / Patients can cancel any time with no fee.
@@ -202,7 +202,7 @@ If the owner unzips it and shares the files **privately** (not in the public rep
 
 | # | Асуулт / Question | Шийдвэр / Decision |
 |---|---|---|
-| 1 | Ажлын цаг / Opening hours | Өдөр бүр 9:00–20:00 / 9:00–20:00 every day |
+| 1 | Ажлын цаг / Opening hours | ~~Өдөр бүр 9:00–20:00~~ → Да–Ба 9:00–18:00, Бя–Ня 10:00–17:00, админ засна (2026-12-26) / Mon–Fri 9–18, Sat–Sun 10–17, admin-editable |
 | 2 | Эрх / Roles | Таван эрх + ахлах эмч (эмчлэх, бүх онош унших, тэмдэглэл хянах, тариф ба хуваарь засах, бүх цагийг өөрчлөх, тайлан) / Five roles plus a head dentist (treats patients, reads all diagnoses, reviews notes, edits prices and schedules, changes any appointment, reports) |
 | 3 | Рентгенч харшил харах / Radiologist sees allergies | Тийм / Yes |
 | 4 | Удирдлага онош харах / Manager sees diagnoses | Бүгдийг харна, уншилт аудитад / Sees everything; reads are audited |
