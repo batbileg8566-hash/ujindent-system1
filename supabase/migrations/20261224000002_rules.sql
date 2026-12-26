@@ -46,7 +46,7 @@ create trigger audit_log_no_change before update or delete on audit_log
 
 do $$ declare t text; begin
   foreach t in array array['profiles','staff_branches','patients','patient_clinical','patient_recall','patient_consents',
-                           'service_prices','dentist_schedules','appointments','visits','medical_records','record_reviews',
+                           'service_prices','dentist_schedules','clinic_hours','appointments','visits','medical_records','record_reviews',
                            'xray_images','invoices','invoice_items','payments'] loop
     execute format('create trigger %I after insert or update or delete on %I for each row execute function audit_row()', t || '_audit', t);
   end loop;
@@ -93,6 +93,11 @@ begin
   if exists (select 1 from holidays where day = ls::date) then
     raise exception 'clinic closed on this holiday';
   end if;
+  if not exists (select 1 from clinic_hours h
+                 where h.branch_id = new.branch_id and h.weekday = extract(dow from ls)
+                   and h.opens <= ls::time and le::time <= h.closes) then
+    raise exception 'outside clinic opening hours';
+  end if;
   if not exists (select 1 from dentist_schedules s
                  where s.dentist_id = new.dentist_id and s.branch_id = new.branch_id
                    and s.weekday = extract(dow from ls) and s.start_time <= ls::time and le::time <= s.end_time) then
@@ -102,6 +107,20 @@ begin
 end $$;
 create trigger appointments_check before insert or update on appointments
   for each row execute function appointments_check();
+
+-- Шинэ салбарт анхны ажлын цаг: Да–Ба 9–18, Бя–Ня 10–17 (эзэмшигч, 2026-12-26)
+-- New branches start with the posted hours: Mon–Fri 9–18, Sat–Sun 10–17
+create function branches_default_hours() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into clinic_hours (branch_id, weekday, opens, closes)
+  select new.id, w, case when w in (0, 6) then time '10:00' else time '09:00' end,
+                    case when w in (0, 6) then time '17:00' else time '18:00' end
+  from generate_series(0, 6) w;
+  return new;
+end $$;
+create trigger branches_default_hours after insert on branches
+  for each row execute function branches_default_hours();
 
 -- Удирдлага зөвхөн цуцална / A manager can only cancel
 create function appointments_manager_guard() returns trigger language plpgsql as $$

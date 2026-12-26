@@ -5,7 +5,7 @@
 
 do $$ declare t text; begin
   foreach t in array array['branches','profiles','staff_branches','patients','patient_clinical','patient_recall','patient_consents',
-                           'services','service_prices','dentist_schedules','holidays','appointments','booking_requests','visits',
+                           'services','service_prices','dentist_schedules','clinic_hours','holidays','appointments','booking_requests','visits',
                            'medical_records','record_reviews','xray_images','invoices','invoice_items','payments','sms_log','audit_log'] loop
     execute format('alter table %I enable row level security', t);
   end loop;
@@ -81,6 +81,8 @@ create policy prices_insert on service_prices for insert to authenticated
 create policy schedules_read on dentist_schedules for select to authenticated using (my_role() is not null);
 create policy schedules_insert on dentist_schedules for insert to authenticated with check (has_role('head_dentist'));
 create policy schedules_update on dentist_schedules for update to authenticated using (has_role('head_dentist'));
+create policy clinic_hours_read on clinic_hours for select to authenticated using (my_role() is not null);
+create policy clinic_hours_update on clinic_hours for update to authenticated using (has_role('sysadmin'));
 create policy holidays_read on holidays for select to authenticated using (my_role() is not null);
 create policy holidays_insert on holidays for insert to authenticated with check (has_role('manager', 'head_dentist'));
 create policy holidays_update on holidays for update to authenticated using (has_role('manager', 'head_dentist'));

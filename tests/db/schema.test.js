@@ -37,13 +37,22 @@ describe("цаг / scheduling", () => {
     const r = await book(U.reception1, { dentist: U.dentistA, patient: P.p2, from: at("10:00"), to: at("10:30") });
     expect(r.error).toBeUndefined();
   });
-  it("19:30–20:00 болон Ням гарагт авна / books 19:30–20:00 and on Sundays", async () => {
-    expect((await book(U.reception1, { from: at("19:30"), to: at("20:00") })).error).toBeUndefined();
-    expect((await book(U.reception1, { patient: P.p3, from: at("09:00", "2027-01-03"), to: at("09:30", "2027-01-03") })).error).toBeUndefined();
+  it("ажлын цаг: Да–Ба 9–18, Бя–Ня 10–17 / opening hours: Mon–Fri 9–18, Sat–Sun 10–17", async () => {
+    expect((await book(U.reception1, { from: at("17:30"), to: at("18:00") })).error).toBeUndefined();
+    expect((await book(U.reception1, { patient: P.p3, from: at("10:00", "2027-01-03"), to: at("10:30", "2027-01-03") })).error).toBeUndefined();
   });
-  it("20:00-оос хойш, 9:00-өөс өмнө татгалзана / rejects after 20:00 and before 9:00", async () => {
-    expect(msg(await book(U.reception1, { from: at("19:45"), to: at("20:15") }))).toMatch(/schedule/);
-    expect(msg(await book(U.reception1, { from: at("08:30"), to: at("09:00") }))).toMatch(/schedule/);
+  it("ажлын цагаас гадуур татгалзана / rejects outside opening hours", async () => {
+    expect(msg(await book(U.reception1, { from: at("17:45"), to: at("18:15") }))).toMatch(/opening hours/);
+    expect(msg(await book(U.reception1, { from: at("08:30"), to: at("09:00") }))).toMatch(/opening hours/);
+    expect(msg(await book(U.reception1, { patient: P.p3, from: at("09:30", "2027-01-03"), to: at("10:00", "2027-01-03") }))).toMatch(/opening hours/);
+  });
+  it("админ ажлын цагийг өөрчилнө, бусад өөрчлөхгүй / the admin changes opening hours, others can't", async () => {
+    const upd = (uid) => as(db, uid, `update clinic_hours set closes = '20:00' where branch_id = '${B.b1}' and weekday = 1`);
+    await upd(U.reception1);
+    await upd(U.manager);
+    expect(msg(await book(U.reception1, { from: at("19:00"), to: at("19:30") }))).toMatch(/opening hours/);
+    await upd(U.sysadmin);
+    expect((await book(U.reception1, { from: at("19:00"), to: at("19:30") })).error).toBeUndefined();
   });
   it("баярын өдөр татгалзана / rejects holidays", async () => {
     expect(msg(await book(U.reception1, { from: at("10:00", "2027-01-01"), to: at("10:30", "2027-01-01") }))).toMatch(/holiday/);
