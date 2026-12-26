@@ -112,8 +112,18 @@ create table dentist_schedules (
   weekday     smallint not null check (weekday between 0 and 6),
   start_time  time not null,
   end_time    time not null,
-  check (start_time < end_time),
-  check (start_time >= time '09:00' and end_time <= time '20:00')   -- ажлын цаг 9–20 (1Б)
+  check (start_time < end_time)
+);
+
+-- Эмнэлгийн ажлын цаг: салбар, гарагаар, админ засна (эзэмшигч, 2026-12-26)
+-- Clinic opening hours per branch and weekday, edited by the system admin
+create table clinic_hours (
+  branch_id  uuid not null references branches(id),
+  weekday    smallint not null check (weekday between 0 and 6),
+  opens      time not null,
+  closes     time not null,
+  primary key (branch_id, weekday),
+  check (opens < closes)
 );
 
 create table holidays (
