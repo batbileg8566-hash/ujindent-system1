@@ -20,16 +20,18 @@ export const STAFF = [
   { id: "u3", name: "Р. Ресепшн", role: "receptionist", title: "Ресепшн", branches: ["b1"] },
   { id: "u1", name: "А. Эмч", role: "dentist", title: "Ерөнхий шүдний эмч", branches: ["b1", "b2"] },
   { id: "u2", name: "Б. Эмч", role: "dentist", title: "Хүүхдийн шүдний эмч", branches: ["b1"] },
+  { id: "u7", name: "А. Ахлах эмч", role: "head_dentist", title: "Ахлах эмч", branches: ["b1", "b2"] },
   { id: "u4", name: "Р. Рентгенч", role: "radiologist", title: "Рентгенч", branches: ["b1"] },
   { id: "u5", name: "У. Удирдлага", role: "manager", title: "Удирдлага", branches: ["b1", "b2"] },
   { id: "u6", name: "Системийн админ", role: "sysadmin", title: "Системийн админ", branches: [] },
 ];
 
-export const DENTISTS = STAFF.filter((u) => u.role === "dentist");
+export const DENTISTS = STAFF.filter((u) => u.role === "dentist" || u.role === "head_dentist");
 
 export const ROLES = {
   receptionist: { label: "Ресепшн", views: ["today", "requests", "patients", "billing", "recall"] },
   dentist: { label: "Эмч", views: ["today", "visit", "patients", "xray", "reports"] },
+  head_dentist: { label: "Ахлах эмч", views: ["today", "visit", "patients", "xray", "reports", "settings"] },
   radiologist: { label: "Рентгенч", views: ["xray", "patients"] },
   manager: { label: "Удирдлага", views: ["reports", "today", "requests", "patients", "billing", "recall", "settings"] },
   sysadmin: { label: "Системийн админ", views: ["settings"] },
@@ -73,13 +75,13 @@ export const SURF = { O: "зажлах", B: "хацар тал", L: "хэл та
 
 export const INIT = {
   patients: [
-    { id: "p1", no: "UJ-0001", name: "Ж. Өвчтөн-1", dob: "1989-04-12", phone: "99000001", allergy: "Пенициллин", last: "2026-07-01", sms: true, recall: true },
-    { id: "p2", no: "UJ-0002", name: "Ж. Өвчтөн-2", dob: "1996-11-03", phone: "99000002", allergy: "", last: "2026-06-25", sms: true, recall: false },
-    { id: "p3", no: "UJ-0003", name: "Ж. Өвчтөн-3", dob: "2015-06-21", phone: "99000003", allergy: "", last: "2026-05-14", sms: true, recall: true },
-    { id: "p4", no: "UJ-0004", name: "Ж. Өвчтөн-4", dob: "1978-01-30", phone: "99000004", allergy: "Латекс", last: "2026-06-02", sms: false, recall: false },
-    { id: "p5", no: "UJ-0005", name: "Ж. Өвчтөн-5", dob: "1985-09-17", phone: "99000005", allergy: "", last: "2025-10-05", sms: true, recall: true },
-    { id: "p6", no: "UJ-0006", name: "Ж. Өвчтөн-6", dob: "1992-02-08", phone: "99000006", allergy: "", last: "2025-12-28", sms: true, recall: true },
-    { id: "p7", no: "UJ-0007", name: "Ж. Өвчтөн-7", dob: "2016-03-11", phone: "99000007", allergy: "", last: "2025-11-20", sms: true, recall: true },
+    { id: "p1", no: "UJ-0001", name: "Ж. Өвчтөн-1", dob: "1989-04-12", phone: "99000001", allergy: "Пенициллин", last: "2026-07-01", sms: true, recall: true, recallMonths: 6 },
+    { id: "p2", no: "UJ-0002", name: "Ж. Өвчтөн-2", dob: "1996-11-03", phone: "99000002", allergy: "", last: "2026-06-25", sms: true, recall: false, recallMonths: 6 },
+    { id: "p3", no: "UJ-0003", name: "Ж. Өвчтөн-3", dob: "2015-06-21", phone: "99000003", allergy: "", last: "2026-05-14", sms: true, recall: true, recallMonths: 6 },
+    { id: "p4", no: "UJ-0004", name: "Ж. Өвчтөн-4", dob: "1978-01-30", phone: "99000004", allergy: "Латекс", last: "2026-06-02", sms: false, recall: false, recallMonths: 6 },
+    { id: "p5", no: "UJ-0005", name: "Ж. Өвчтөн-5", dob: "1985-09-17", phone: "99000005", allergy: "", last: "2025-10-05", sms: true, recall: true, recallMonths: 6 },
+    { id: "p6", no: "UJ-0006", name: "Ж. Өвчтөн-6", dob: "1992-02-08", phone: "99000006", allergy: "", last: "2025-12-28", sms: true, recall: true, recallMonths: 6 },
+    { id: "p7", no: "UJ-0007", name: "Ж. Өвчтөн-7", dob: "2016-03-11", phone: "99000007", allergy: "", last: "2025-11-20", sms: true, recall: true, recallMonths: 6 },
   ],
   appts: [
     { id: "a1", patientId: "p1", dentistId: "u1", branchId: "b1", date: TODAY, time: "09:00", dur: 60, status: "completed", source: "website", type: "Сувгийн эмчилгээ" },
@@ -105,10 +107,25 @@ export const INIT = {
     { id: "x2", patientId: "p2", branchId: "b1", tooth: "", modality: "PX", status: "ordered", orderedBy: "u1", date: TODAY },
   ],
   invoices: [
-    { id: "i1", patientId: "p1", apptId: "a1", branchId: "b1", createdBy: "u1", date: TODAY, items: ["s1", "s6"], ebarimt: "none" },
-    { id: "i0", patientId: "p4", apptId: null, branchId: "b1", createdBy: "u2", date: "2026-06-02", items: ["s2"], ebarimt: "issued" },
+    { id: "i1", patientId: "p1", apptId: "a1", branchId: "b1", createdBy: "u1", date: TODAY, items: [{ serviceId: "s1", price: 10000 }, { serviceId: "s6", price: 220000 }], ebarimt: "none", visitId: "v1" },
+    { id: "i0", patientId: "p4", apptId: null, branchId: "b1", createdBy: "u2", date: "2026-06-02", items: [{ serviceId: "s2", price: 85000 }], ebarimt: "issued", visitId: "v0" },
   ],
   payments: [{ id: "y0", invoiceId: "i0", method: "qpay", amount: 85000, status: "confirmed", at: "2026-06-02", by: "u3" }],
+  visits: [
+    { id: "v1", apptId: "a1", patientId: "p1", dentistId: "u1", branchId: "b1", status: "signed", date: TODAY },
+    { id: "v0", apptId: null, patientId: "p4", dentistId: "u2", branchId: "b1", status: "signed", date: "2026-06-02" },
+  ],
+  /* Үнийн түүх: шинэ үнэ = шинэ мөр (7А) / Price history: a new price is a new row */
+  /* Эмч бүрийн ажлын хуваарь, баярын өдөр (2Б, 5.1) / Each dentist's schedule and holidays */
+  schedules: STAFF.filter((u) => u.role === "dentist" || u.role === "head_dentist").flatMap((u) => u.branches.map((b) => ({ dentistId: u.id, branchId: b, days: [0, 1, 2, 3, 4, 5, 6], start: "09:00", end: "20:00" }))),
+  /* Эмнэлгийн ажлын цаг (эзэмшигч, 12-26): Да–Ба 9–18, Бя–Ня 10–17; админ засна. 0 = Ням / Opening hours, 0 = Sunday */
+  /* Ажилтан: админ нэмнэ, эрх солино, идэвхгүй болгоно (эзэмшигч, 12-26) / Staff, managed by the system admin */
+  staff: STAFF.map((u) => ({ ...u, active: true })),
+  clinicHours: { 0: ["10:00", "17:00"], 1: ["09:00", "18:00"], 2: ["09:00", "18:00"], 3: ["09:00", "18:00"], 4: ["09:00", "18:00"], 5: ["09:00", "18:00"], 6: ["10:00", "17:00"] },
+  holidays: [],
+  reviews: [],
+  consults: [],
+  prices: SERVICES.map((x) => ({ serviceId: x.id, price: x.price, from: "2026-01-01", by: null })),
   sms: [{ patientId: "p1", kind: "Цагийн сануулга", date: dayISO(-1) }],
   audit: [],
 };

@@ -5,9 +5,31 @@ import { AST, COND, SERVICES, SURF, TODAY, nice, svc } from "../data.js";
 import { Chip, Fld, Icon } from "../ui.jsx";
 import { age, bname, fmt, initials, recTitle, uid, uname } from "../utils.js";
 
+/* Ахлах эмчид ирсэн зөвлөгөөний хүсэлт / Consult requests waiting for the head dentist */
+function Consults() {
+  const { s, me, act, patient } = useApp();
+  const [ans, setAns] = useState({});
+  const open = s.consults.filter((c) => c.status === "open" && c.from !== me.id);
+  if (!open.length) return null;
+  return (
+    <div className="panel" style={{ marginBottom: 16 }}><h3>Зөвлөгөө хүссэн</h3>
+      <div className="list">{open.map((c) => (
+        <div key={c.id} className="item" style={{ alignItems: "flex-start" }}>
+          <div className="grow"><b>{patient(c.patientId).name}</b><small>{uname(c.from)}, {c.at}: {c.note}</small>
+            <div className="flex" style={{ marginTop: 6, flexWrap: "nowrap" }}>
+              <input aria-label={"Хариу: " + patient(c.patientId).name} value={ans[c.id] || ""} onChange={(e) => setAns({ ...ans, [c.id]: e.target.value })} placeholder="Зөвлөгөө" />
+              <button className="btn sm" disabled={!(ans[c.id] || "").trim()} onClick={() => act.answerHead(c.id, ans[c.id].trim())}>Хариулах</button>
+            </div></div>
+        </div>
+      ))}</div>
+    </div>
+  );
+}
+
 /* ═══════════ ҮЗЛЭГ (ЭМЧ) ═══════════ */
 export function Visit() {
-  const { s, me, act, patient, visit, setVisit, setDrawer, setModal } = useApp();
+  const { s, me, role, act, patient, visit, setVisit, setDrawer, setModal, price } = useApp();
+  const [ask, setAsk] = useState("");
   const blank = { tooth: null, surfaces: [], cond: "", dx: "", note: "", svcId: "", when: "today" };
   const [f, setF] = useState(blank);
   const [cart, setCart] = useState([{ key: "k0", serviceId: "s1", tooth: "" }]);
@@ -17,6 +39,7 @@ export function Visit() {
   if (!visit) return (
     <>
       <div className="head"><div><h1>Үзлэг</h1><p>Өвчтөнөө сонгож үзлэгээ эхлүүлнэ. Ирсэн өвчтөн дээд талд.</p></div></div>
+      {role === "head_dentist" && <Consults />}
       <div className="panel"><div className="list">
         {mine.length === 0 && <div className="empty">Өнөөдөр үзэх өвчтөн үлдээгүй.</div>}
         {mine.map((a) => (
@@ -31,11 +54,11 @@ export function Visit() {
     </>
   );
   const p = patient(visit.patientId);
-  const all = s.records.filter((r) => r.patientId === p.id);
+  const all = s.records.filter((r) => r.patientId === p.id && r.status !== "removed");
   const drafts = all.filter((r) => r.status === "draft" && r.dentistId === me.id);
   const hist = all.filter((r) => r.status === "signed");
   const plans = s.plans.filter((t) => t.patientId === p.id && t.status === "planned" && !cart.some((c) => c.planId === t.id));
-  const total = cart.reduce((t, c) => t + svc(c.serviceId).price, 0);
+  const total = cart.reduce((t, c) => t + price(c.serviceId), 0);
   const cd = COND[f.cond];
   const setCond = (k) => setF({ ...f, cond: k, dx: COND[k].dx, svcId: COND[k].svc, surfaces: COND[k].whole ? [] : f.surfaces });
   const togSurf = (c) => setF({ ...f, surfaces: f.surfaces.includes(c) ? f.surfaces.filter((x) => x !== c) : [...f.surfaces, c] });
@@ -95,13 +118,13 @@ export function Visit() {
           {drafts.length === 0 ? <p className="hint">Хараахан нэмээгүй.</p> : drafts.map((r) => (
             <div className="rec" key={r.id} style={{ display: "flex", gap: 8, borderLeftColor: COND[r.cond].c }}>
               <div className="grow"><b>{recTitle(r)}</b><div>{r.dx}</div></div>
-              <button className="btn sm ghost warn" onClick={() => act.delRecord(r.id)}>Устгах</button>
+              <button className="btn sm ghost warn" onClick={() => act.delRecord(r.id)}>Хасах</button>
             </div>
           ))}
           <b style={{ marginTop: 4 }}>Өнөөдөр хийсэн</b>
           {cart.map((c) => (
             <div key={c.key} className="flex" style={{ flexWrap: "nowrap" }}>
-              <span className="grow">{svc(c.serviceId).name}{c.tooth ? <span className="hint"> шүд {c.tooth}</span> : null}</span><span className="num">{fmt(svc(c.serviceId).price)}</span>
+              <span className="grow">{svc(c.serviceId).name}{c.tooth ? <span className="hint"> шүд {c.tooth}</span> : null}</span><span className="num">{fmt(price(c.serviceId))}</span>
               <button className="btn sm ghost warn" onClick={() => setCart(cart.filter((x) => x.key !== c.key))} aria-label="Үйлчилгээ хасах">×</button>
             </div>
           ))}
@@ -113,12 +136,25 @@ export function Visit() {
             <b style={{ marginTop: 4 }}>Төлөвлөсөн эмчилгээ</b>
             {plans.map((t) => (
               <div key={t.id} className="flex" style={{ flexWrap: "nowrap" }}>
-                <span className="grow">{svc(t.serviceId).name}<span className="hint"> шүд {t.tooth}, {fmt(svc(t.serviceId).price)}</span></span>
+                <span className="grow">{svc(t.serviceId).name}<span className="hint"> шүд {t.tooth}, {fmt(price(t.serviceId))}</span></span>
                 <button className="btn sm" onClick={() => setCart([...cart, { key: uid("k"), serviceId: t.serviceId, tooth: t.tooth, planId: t.id }])}>Өнөөдөр хийлээ</button>
               </div>
             ))}
           </>}
           <div className="flex" style={{ justifyContent: "space-between", borderTop: "1px solid var(--line)", paddingTop: 10 }}><b>Нийт</b><b className="serif" style={{ fontSize: 21, fontWeight: 400 }}>{fmt(total)}</b></div>
+          {role !== "head_dentist" && (() => {
+            const mineC = s.consults.filter((c) => c.visitId === visit.visitId);
+            return (
+              <div style={{ borderTop: "1px solid var(--line)", paddingTop: 10, display: "grid", gap: 6 }}>
+                <b style={{ fontWeight: 500 }}>Ахлах эмчээс зөвлөгөө авах (заавал биш)</b>
+                {mineC.map((c) => <div key={c.id} className="hint">{c.note}: {c.status === "open" ? "хариу хүлээж байна" : `${uname(c.by)}: ${c.answer}`}</div>)}
+                <div className="flex" style={{ flexWrap: "nowrap" }}>
+                  <input aria-label="Ахлах эмчид асуух" value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="Юуг хянуулах вэ" />
+                  <button className="btn sm" disabled={!ask.trim()} onClick={() => { act.askHead(visit, ask.trim()); setAsk(""); }}>Илгээх</button>
+                </div>
+              </div>
+            );
+          })()}
           <button className="btn pri" disabled={!cart.length} onClick={() => act.signVisit(visit, cart)}>Баталгаажуулж, кассад илгээх</button>
           <p className="hint">{!cart.length ? "Дор хаяж нэг үйлчилгээ нэмнэ." : "Баталгаажсаны дараа тэмдэглэлийг засахгүй. Засвар шинэ мөрөөр орно."}</p>
         </div>

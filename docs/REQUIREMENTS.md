@@ -82,7 +82,7 @@
 | Эмчийн хуваарь засах / Edit dentist schedules | ○ | ○ | ○ | ● | ○ | ○ |
 | Тайлан гаргах, унших / Produce, read reports | ○ | ● | ◐ өөрийн / own | ● | ○ | ○ |
 | Өгөгдөл экспортлох / Export data | ○ | ◐ тайлан, аудитад бичигдэнэ / reports, audited | ○ | ◐ тайлан, аудитад бичигдэнэ / reports, audited | ○ | ○ |
-| Хэрэглэгч, эрх, салбар засах / Edit users, roles, branches | ● | ○ | ○ | ○ | ○ | ○ |
+| Хэрэглэгч, эрх, салбар засах / Edit users, roles, branches. Нэмэх, эрх солих, идэвхгүй болгох; өөрийгөө биш (2026-12-26) / add, change role, deactivate; never their own account | ● | ○ | ○ | ○ | ○ | ○ |
 
 **Таблет / Tablet:** өгөгдлийн санг шууд уншихгүй. Зөвхөн нэг хязгаарлагдсан үйлчилгээгээр (утсаар таних, маягт илгээх) ажиллана. / The tablet never reads the database directly; it uses one narrow service (identify by phone, submit the form).
 
@@ -119,7 +119,7 @@
 2. Цуцалсан, ирээгүй цаг давхцалд тооцогдохгүй. / Cancelled and no-show appointments don't count as overlaps.
 3. Эмч зөвхөн бүртгэлтэй салбартаа цаг авна. / A dentist can only be booked at a branch they belong to.
 4. Цагийн алхам 30 минут, үргэлжлэх хугацаа үйлчилгээгээр. / 30-minute slots; duration depends on the service.
-5. Ажлын цаг: өдөр бүр 9:00–20:00 (1Б). / Opening hours: 9:00–20:00 every day.
+5. Ажлын цаг: Даваа–Баасан 9:00–18:00, Бямба–Ням 10:00–17:00. Системийн админ өөрчилнө (эзэмшигч, 2026-12-26; 1Б-г орлоно). / Opening hours: Mon–Fri 9:00–18:00, Sat–Sun 10:00–17:00; the system admin can change them (owner, 2026-12-26; replaces 1Б).
 6. Цаг зөвхөн эмчийн ажлын хуваарьт, баярын өдрөөс гадуур авагдана. / Appointments only fit inside the dentist's schedule and outside holidays.
 7. Хоёр хүн нэгэн зэрэг нэг цагийг авахад нэг нь л амжилттай болно. / If two people book the same slot at once, only one succeeds.
 8. Өвчтөн хэзээ ч, торгуульгүй цуцалж болно (14А). / Patients can cancel any time with no fee.
@@ -135,6 +135,8 @@
 ### 5.3 Үзлэг / Visits
 1. Эмч тэмдэглэлийг ноорогоор бичиж, үзлэгийн төгсгөлд гарын үсгээр баталгаажуулна. / The dentist writes notes as drafts and signs them at the end of the visit.
 2. Баталгаажсан тэмдэглэл өөрчлөгдөхгүй. Засвар нь шинэ мөр (amends_id). / Signed notes can't change; a correction is a new linked row.
+   - **Эзэмшигчийн зарчим (2026-12-26):** үзлэг дуусч баталгаажсаны дараа тухайн үзлэг, эмчилгээний түүх, төлөвлөгөөний хийгдсэн мөрийг хэн ч засахгүй, дахин нээхгүй. Ахлах эмч зөвхөн хяналтын тэмдэглэл нэмнэ. / Owner principle: once a visit is signed, nobody edits or reopens it, its treatment history or its done plan items. The head dentist only adds review remarks.
+   - **Эзэмшигчийн шийдвэр (2026-12-26):** баталгаажуулахаас өмнө эмч ахлах эмчээс зөвлөгөө хүсэж болно. Заавал биш, баталгаажуулалт хариуг хүлээхгүй. / Owner decision: before signing, a dentist may ask the head dentist for advice. Optional; signing never waits for the answer.
 3. Үзлэг баталгаажмагц нэхэмжлэх автоматаар үүснэ. Баталгаажуулах товчийг давтан дарсан ч нэг л нэхэмжлэх. / Signing creates the invoice; signing twice still creates one invoice.
 4. Шүдний зураглал тухайн өдрийн төлөвөөр түүхэнд хадгалагдана. / The tooth chart keeps its state per visit as history.
 
@@ -200,7 +202,7 @@ If the owner unzips it and shares the files **privately** (not in the public rep
 
 | # | Асуулт / Question | Шийдвэр / Decision |
 |---|---|---|
-| 1 | Ажлын цаг / Opening hours | Өдөр бүр 9:00–20:00 / 9:00–20:00 every day |
+| 1 | Ажлын цаг / Opening hours | ~~Өдөр бүр 9:00–20:00~~ → Да–Ба 9:00–18:00, Бя–Ня 10:00–17:00, админ засна (2026-12-26) / Mon–Fri 9–18, Sat–Sun 10–17, admin-editable |
 | 2 | Эрх / Roles | Таван эрх + ахлах эмч (эмчлэх, бүх онош унших, тэмдэглэл хянах, тариф ба хуваарь засах, бүх цагийг өөрчлөх, тайлан) / Five roles plus a head dentist (treats patients, reads all diagnoses, reviews notes, edits prices and schedules, changes any appointment, reports) |
 | 3 | Рентгенч харшил харах / Radiologist sees allergies | Тийм / Yes |
 | 4 | Удирдлага онош харах / Manager sees diagnoses | Бүгдийг харна, уншилт аудитад / Sees everything; reads are audited |

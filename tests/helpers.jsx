@@ -3,7 +3,7 @@ import { render, screen, fireEvent, within } from "@testing-library/react";
 import { App } from "../src/app.jsx";
 
 /* Жишээ хэрэглэгчид (src/app.jsx, STAFF) / Sample users */
-export const USERS = { receptionist: "u3", dentistA: "u1", dentistB: "u2", radiologist: "u4", manager: "u5", sysadmin: "u6" };
+export const USERS = { receptionist: "u3", dentistA: "u1", dentistB: "u2", radiologist: "u4", manager: "u5", sysadmin: "u6", headDentist: "u7" };
 
 export function renderApp() {
   return render(<App />);
