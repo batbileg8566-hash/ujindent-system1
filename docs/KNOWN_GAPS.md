@@ -5,6 +5,8 @@
 >
 > Аюулгүй байдлын нарийвчилсан олдвор энд орохгүй, эзэмшигчид хувиар. / Detailed security findings are not listed here; they go to the owner privately.
 
+> **2026-12-24:** өгөгдлийн сангийн түвшинд 1–13 шийдэгдсэн ([supabase/](../supabase/README.md), `tests/db/`). Дэлгэц сантай холбогдох хүртэл прототипт хэвээр. / Items 1–13 are now handled in the database; the prototype screens keep them until they're connected to it.
+
 | # | Одоо / Now | Шаардлага / Required | Үе шат / Stage |
 |---|---|---|---|
 | 1 | Цаг 9:00–17:30, Ням гарагийг хасдаг / Slots 9:00–17:30, Sundays excluded | Өдөр бүр 9:00–20:00 (5.1) / 9:00–20:00 every day | 3 |
