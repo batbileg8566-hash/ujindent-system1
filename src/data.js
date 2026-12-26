@@ -120,6 +120,7 @@ export const INIT = {
   schedules: STAFF.filter((u) => u.role === "dentist" || u.role === "head_dentist").flatMap((u) => u.branches.map((b) => ({ dentistId: u.id, branchId: b, days: [0, 1, 2, 3, 4, 5, 6], start: "09:00", end: "20:00" }))),
   holidays: [],
   reviews: [],
+  consults: [],
   prices: SERVICES.map((x) => ({ serviceId: x.id, price: x.price, from: "2026-01-01", by: null })),
   sms: [{ patientId: "p1", kind: "Цагийн сануулга", date: dayISO(-1) }],
   audit: [],

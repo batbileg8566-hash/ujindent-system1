@@ -230,3 +230,49 @@ describe("ахлах эмч бусдын тэмдэглэлийг хянана, 
     expect(screen.getAllByText(/Композит ломбо/).length).toBeGreaterThan(0);
   });
 });
+
+describe("баталгаажсан үзлэг, эмчилгээний түүх засагдахгүй (эзэмшигч, 12-26) / a signed visit and its history can't be edited", () => {
+  it("баталгаажсаны дараа үзлэг дахин нээгдэхгүй, тэмдэглэлд хасах товч алга / after signing, no reopening and no remove button", () => {
+    renderApp();
+    loginAs(USERS.dentistA);
+    goTo("Үзлэг");
+    fireEvent.click(screen.getAllByRole("button", { name: "Үзлэг эхлүүлэх" })[0]);
+    const who = screen.getByRole("heading", { level: 1 }).textContent;
+    fireEvent.click(screen.getByRole("button", { name: "Шүд 16" }));
+    fireEvent.click(screen.getByRole("button", { name: "Бүрээс" }));
+    fireEvent.change(screen.getByPlaceholderText("ICD-10 код, онош"), { target: { value: "K02.1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Тэмдэглэл нэмэх" }));
+    expect(screen.getAllByRole("button", { name: "Хасах" }).length).toBe(1);
+    fireEvent.click(screen.getByRole("button", { name: "Баталгаажуулж, кассад илгээх" }));
+    goTo("Үзлэг");
+    expect(screen.queryByText(who)).toBeNull();
+    goTo("Өвчтөн");
+    fireEvent.click(screen.getByText(who));
+    fireEvent.click(screen.getByRole("tab", { name: "Шүдний зураглал" }));
+    expect(screen.getAllByText(/K02\.1/).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: "Хасах" })).toBeNull();
+  });
+});
+
+describe("ахлах эмчээс зөвлөгөө авах, заавал биш (эзэмшигч, 12-26) / optional consult with the head dentist before signing", () => {
+  it("эмч асууж, ахлах эмч хариулна; хариугүй ч баталгаажна / dentist asks, head dentist answers; signing never waits", () => {
+    renderApp();
+    loginAs(USERS.dentistA);
+    goTo("Үзлэг");
+    fireEvent.click(screen.getAllByRole("button", { name: "Үзлэг эхлүүлэх" })[0]);
+    const who = screen.getByRole("heading", { level: 1 }).textContent;
+    fireEvent.change(screen.getByLabelText("Ахлах эмчид асуух"), { target: { value: "Сувгийн эмчилгээ хийх үү" } });
+    fireEvent.click(screen.getByRole("button", { name: "Илгээх" }));
+    expect(screen.getByText(/хариу хүлээж байна/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Баталгаажуулж, кассад илгээх" }).disabled).toBe(false);
+    loginAs(USERS.headDentist);
+    goTo("Үзлэг");
+    fireEvent.change(screen.getByLabelText("Хариу: " + who), { target: { value: "Рентгенээр шалгаад хий" } });
+    fireEvent.click(screen.getByRole("button", { name: "Хариулах" }));
+    expect(screen.queryByText("Зөвлөгөө хүссэн")).toBeNull();
+    loginAs(USERS.dentistA);
+    goTo("Үзлэг");
+    fireEvent.click(screen.getAllByRole("button", { name: "Үзлэг эхлүүлэх" })[0]);
+    expect(screen.getByText(/А\. Ахлах эмч: Рентгенээр шалгаад хий/)).toBeTruthy();
+  });
+});

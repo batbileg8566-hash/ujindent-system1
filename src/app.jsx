@@ -148,23 +148,26 @@ export function App() {
     },
     pref(id, key, val) { setS((p) => ({ ...p, patients: p.patients.map((x) => (x.id === id ? { ...x, [key]: val } : x)), audit: [log("Мэдэгдлийн тохиргоо", "patients"), ...p.audit] })); },
     /* Үзлэг тусдаа ID-тай, цагтай холбогдоно (асуулт 15) / A visit has its own ID, linked to the appointment */
+    /* Дууссан үзлэгийг дахин нээж засахгүй (эзэмшигч, 12-26) / A finished visit is never reopened or edited */
     startVisit(ap) {
       const ex = s.visits.find((v) => v.apptId === ap.id);
+      if (ap.status === "completed" || ex?.status === "signed" || ap.dentistId !== me.id) { say("Энэ үзлэг баталгаажсан тул засварлах боломжгүй."); return; }
       const v = ex || { id: uid("v"), apptId: ap.id, patientId: ap.patientId, dentistId: me.id, branchId: ap.branchId, status: "open", date: TODAY };
       if (!ex) setS((p) => ({ ...p, visits: [...p.visits, v], audit: [log("Үзлэг эхэлсэн", "visits"), ...p.audit] }));
       setVisit({ visitId: v.id, patientId: ap.patientId, apptId: ap.id }); go("visit");
     },
     addRecord(v, f) {
+      if (s.visits.some((x) => x.id === v.visitId && x.status === "signed")) return;
       setS((p) => ({ ...p, records: [...p.records, { id: uid("r"), patientId: v.patientId, apptId: v.apptId, dentistId: me.id, branchId: wb, tooth: f.tooth, surfaces: f.surfaces, cond: f.cond, dx: f.dx, note: f.note, status: "draft", date: TODAY }],
         audit: [log("Тэмдэглэл нэмсэн (ноорог)", "medical_records"), ...p.audit] }));
     },
     /* Устгахгүй, идэвхгүй болгоно / Never deleted, deactivated */
-    delRecord(id) { setS((p) => ({ ...p, records: p.records.map((r) => (r.id === id && r.status === "draft" ? { ...r, status: "removed" } : r)), audit: [log("Ноорог идэвхгүй болгосон", "medical_records"), ...p.audit] })); },
+    delRecord(id) { setS((p) => ({ ...p, records: p.records.map((r) => (r.id === id && r.status === "draft" && r.dentistId === me.id ? { ...r, status: "removed" } : r)), audit: [log("Ноорог идэвхгүй болгосон", "medical_records"), ...p.audit] })); },
     addPlan(patientId, tooth, serviceId) { setS((p) => ({ ...p, plans: [...p.plans, { id: uid("t"), patientId, tooth, serviceId, status: "planned", by: me.id, date: TODAY }], audit: [log("Төлөвлөгөөнд нэмсэн", "treatment_plan"), ...p.audit] })); },
-    delPlan(id) { setS((p) => ({ ...p, plans: p.plans.map((t) => (t.id === id ? { ...t, status: "removed" } : t)), audit: [log("Төлөвлөгөөнөөс хассан", "treatment_plan"), ...p.audit] })); },
+    delPlan(id) { setS((p) => ({ ...p, plans: p.plans.map((t) => (t.id === id && t.status === "planned" ? { ...t, status: "removed" } : t)), audit: [log("Төлөвлөгөөнөөс хассан", "treatment_plan"), ...p.audit] })); },
     signVisit(v, cart) {
       /* Нэг үзлэгт нэг нэхэмжлэх / One invoice per visit */
-      if (s.invoices.some((i) => i.visitId === v.visitId)) { setVisit(null); return; }
+      if (s.invoices.some((i) => i.visitId === v.visitId) || s.visits.some((x) => x.id === v.visitId && x.status === "signed")) { setVisit(null); return; }
       const inv = { id: uid("i"), patientId: v.patientId, apptId: v.apptId, visitId: v.visitId, branchId: wb, createdBy: me.id, date: TODAY, items: cart.map((c) => ({ serviceId: c.serviceId, price: price(c.serviceId) })), ebarimt: "none" };
       const doneIds = cart.map((c) => c.planId).filter(Boolean);
       setS((p) => ({ ...p,
@@ -210,6 +213,17 @@ export function App() {
       setS((p) => ({ ...p, reviews: [...p.reviews, { id: uid("rv"), recordId, by: me.id, note, date: TODAY }], audit: [log("Тэмдэглэл хянасан", "record_reviews"), ...p.audit] }));
       say("Хяналтын тэмдэглэл нэмэгдлээ. Эх тэмдэглэл өөрчлөгдөөгүй.");
     },
+    /* Баталгаажуулахаас өмнө ахлах эмчээс зөвлөгөө хүсэх, заавал биш (эзэмшигч, 12-26)
+       Optional: ask the head dentist before signing; signing never waits on it */
+    askHead(v, note) {
+      if (s.visits.some((x) => x.id === v.visitId && x.status === "signed")) return;
+      setS((p) => ({ ...p, consults: [...p.consults, { id: uid("c"), visitId: v.visitId, patientId: v.patientId, from: me.id, note, status: "open", at: new Date().toTimeString().slice(0, 5) }], audit: [log("Ахлах эмчээс зөвлөгөө хүссэн", "record_reviews"), ...p.audit] }));
+      say("Ахлах эмчид илгээлээ. Хариуг хүлээхгүйгээр баталгаажуулж болно.");
+    },
+    answerHead(id, answer) {
+      setS((p) => ({ ...p, consults: p.consults.map((c) => (c.id === id && c.status === "open" ? { ...c, status: "answered", answer, by: me.id } : c)), audit: [log("Зөвлөгөөнд хариулсан", "record_reviews"), ...p.audit] }));
+      say("Хариу эмчид очлоо.");
+    },
     setPrice(serviceId, value) {
       setS((p) => ({ ...p, prices: [...p.prices, { serviceId, price: value, from: new Date().toISOString(), by: me.id }], audit: [log("Үнэ өөрчилсөн", "service_prices"), ...p.audit] }));
       say("Шинэ үнэ дараагийн нэхэмжлэхээс эхэлнэ. Өмнөх нэхэмжлэх хэвээр.");
@@ -223,7 +237,7 @@ export function App() {
   const badge = {
     requests: s.requests.filter((r) => inBr(r) && r.status === "new").length,
     billing: s.invoices.filter((i) => inBr(i) && invStatus(i) !== "paid").length,
-    visit: s.appts.filter((a) => a.dentistId === me.id && a.date === TODAY && a.status === "arrived").length,
+    visit: s.appts.filter((a) => a.dentistId === me.id && a.date === TODAY && a.status === "arrived").length + (role === "head_dentist" ? s.consults.filter((c) => c.status === "open" && c.from !== me.id).length : 0),
     xray: s.xrays.filter((x) => inBr(x) && x.status === "ordered" && can.xray(x.patientId)).length,
   };
   const ctx = { s, me, role, can, act, price, isDentist, br, wb, inBr, day, setDay, patient, paidOf, invStatus, setDrawer, setModal, go, openPatient, pid, visit, setVisit, say, myBranches, setPal };

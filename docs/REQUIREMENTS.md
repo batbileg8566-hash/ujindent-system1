@@ -135,6 +135,8 @@
 ### 5.3 Үзлэг / Visits
 1. Эмч тэмдэглэлийг ноорогоор бичиж, үзлэгийн төгсгөлд гарын үсгээр баталгаажуулна. / The dentist writes notes as drafts and signs them at the end of the visit.
 2. Баталгаажсан тэмдэглэл өөрчлөгдөхгүй. Засвар нь шинэ мөр (amends_id). / Signed notes can't change; a correction is a new linked row.
+   - **Эзэмшигчийн зарчим (2026-12-26):** үзлэг дуусч баталгаажсаны дараа тухайн үзлэг, эмчилгээний түүх, төлөвлөгөөний хийгдсэн мөрийг хэн ч засахгүй, дахин нээхгүй. Ахлах эмч зөвхөн хяналтын тэмдэглэл нэмнэ. / Owner principle: once a visit is signed, nobody edits or reopens it, its treatment history or its done plan items. The head dentist only adds review remarks.
+   - **Эзэмшигчийн шийдвэр (2026-12-26):** баталгаажуулахаас өмнө эмч ахлах эмчээс зөвлөгөө хүсэж болно. Заавал биш, баталгаажуулалт хариуг хүлээхгүй. / Owner decision: before signing, a dentist may ask the head dentist for advice. Optional; signing never waits for the answer.
 3. Үзлэг баталгаажмагц нэхэмжлэх автоматаар үүснэ. Баталгаажуулах товчийг давтан дарсан ч нэг л нэхэмжлэх. / Signing creates the invoice; signing twice still creates one invoice.
 4. Шүдний зураглал тухайн өдрийн төлөвөөр түүхэнд хадгалагдана. / The tooth chart keeps its state per visit as history.
 

@@ -11,6 +11,8 @@
 
 > **2026-12-26:** эрхийн хүснэгтийн мөр бүрийг дэлгэцтэй тулгаж нэмэлт шалгав. 9 (хуваарь, баярын өдөр), цаг цуцлах, цаг зөөх эрх, ахлах эмчийн хяналт, 20:00-оос хэтрэх ба өнгөрсөн цагийг засав. 16–18 шинээр бүртгэв. / Checked every row of the access table against the screens. Fixed 9 (schedules, holidays), cancelling, who may move appointments, the head dentist's note review, and bookings that end after 20:00 or start in the past. Added 16–18.
 
+> **2026-12-26 (2):** эзэмшигчийн зарчим: баталгаажсан үзлэг, эмчилгээний түүх засагдахгүй, дахин нээгдэхгүй; баталгаажуулахаас өмнө ахлах эмчээс заавал биш зөвлөгөө авна ([REQUIREMENTS](REQUIREMENTS.md) 5.3). Хоёуланд тест бий. / Owner principle: a signed visit and its treatment history can't be edited or reopened; an optional consult with the head dentist before signing. Both have tests.
+
 | # | Одоо / Now | Шаардлага / Required | Үе шат / Stage |
 |---|---|---|---|
 | 1 | Цаг 9:00–17:30, Ням гарагийг хасдаг / Slots 9:00–17:30, Sundays excluded | Өдөр бүр 9:00–20:00 (5.1) / 9:00–20:00 every day | 3 |
