@@ -193,7 +193,7 @@ create table medical_records (
   patient_id  uuid not null references patients(id),
   dentist_id  uuid not null references profiles(id) default auth.uid(),
   branch_id   uuid not null references branches(id),
-  tooth       text check (tooth ~ '^[1-8][1-8]$'),     -- FDI
+  tooth       text check (tooth ~ '^([1-4][1-8]|[5-8][1-5])$'),     -- FDI
   surfaces    text[] not null default '{}',
   condition   text,
   diagnosis   text not null,
@@ -201,8 +201,10 @@ create table medical_records (
   status      text not null default 'draft' check (status in ('draft', 'signed')),
   signed_at   timestamptz,
   amends_id   uuid references medical_records(id),     -- засвар = шинэ мөр / a correction is a new row
+  amend_reason text check (amend_reason is null or length(trim(amend_reason)) >= 3),
   is_active   boolean not null default true,           -- устгахгүй / never deleted
-  created_at  timestamptz not null default now()
+  created_at  timestamptz not null default now(),
+  check ((amends_id is null) = (amend_reason is null))   -- засвар бүр шалтгаантай / every correction has a reason
 );
 
 -- Ахлах эмчийн хяналтын тэмдэглэл (Б) / Head dentist review remarks
@@ -220,7 +222,7 @@ create table xray_images (
   patient_id    uuid not null references patients(id),
   branch_id     uuid not null references branches(id),
   visit_id      uuid references visits(id),
-  tooth         text check (tooth ~ '^[1-8][1-8]$'),
+  tooth         text check (tooth ~ '^([1-4][1-8]|[5-8][1-5])$'),
   modality      text not null check (modality in ('IO', 'PX', 'CBCT')),
   status        text not null default 'ordered' check (status in ('ordered', 'captured', 'reported')),
   ordered_by    uuid not null references profiles(id) default auth.uid(),
@@ -249,7 +251,7 @@ create table invoice_items (
   id          uuid primary key default gen_random_uuid(),
   invoice_id  uuid not null references invoices(id),
   service_id  uuid not null references services(id),
-  tooth       text check (tooth ~ '^[1-8][1-8]$'),
+  tooth       text check (tooth ~ '^([1-4][1-8]|[5-8][1-5])$'),
   price       numeric(12,0) not null check (price >= 0)       -- тухайн үеийн үнэ / price at that time
 );
 
@@ -288,6 +290,7 @@ create table audit_log (
   action      text not null check (action in ('INSERT', 'UPDATE', 'DELETE', 'READ')),
   table_name  text not null,
   row_id      uuid,
+  row_key     jsonb not null,                    -- мөрийн бүрэн түлхүүр / the row's full key (e.g. branch + weekday)
   detail      jsonb
 );
 create index audit_log_row on audit_log (table_name, row_id);

@@ -1,7 +1,7 @@
 // @vitest-environment node
 /* Өгөгдлийн сангийн дүрэм ба эрх (docs/REQUIREMENTS.md). / Database rules and access rules. */
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from "vitest";
-import { makeDb, as, U, B, P, S, at } from "./harness.js";
+import { makeDb, as, U, B, P, S, D, at } from "./harness.js";
 
 let db;
 beforeAll(async () => { db = await makeDb(); }, 60000);
@@ -39,12 +39,12 @@ describe("цаг / scheduling", () => {
   });
   it("ажлын цаг: Да–Ба 9–18, Бя–Ня 10–17 / opening hours: Mon–Fri 9–18, Sat–Sun 10–17", async () => {
     expect((await book(U.reception1, { from: at("17:30"), to: at("18:00") })).error).toBeUndefined();
-    expect((await book(U.reception1, { patient: P.p3, from: at("10:00", "2027-01-03"), to: at("10:30", "2027-01-03") })).error).toBeUndefined();
+    expect((await book(U.reception1, { patient: P.p3, from: at("10:00", D.sun), to: at("10:30", D.sun) })).error).toBeUndefined();
   });
   it("ажлын цагаас гадуур татгалзана / rejects outside opening hours", async () => {
     expect(msg(await book(U.reception1, { from: at("17:45"), to: at("18:15") }))).toMatch(/opening hours/);
     expect(msg(await book(U.reception1, { from: at("08:30"), to: at("09:00") }))).toMatch(/opening hours/);
-    expect(msg(await book(U.reception1, { patient: P.p3, from: at("09:30", "2027-01-03"), to: at("10:00", "2027-01-03") }))).toMatch(/opening hours/);
+    expect(msg(await book(U.reception1, { patient: P.p3, from: at("09:30", D.sun), to: at("10:00", D.sun) }))).toMatch(/opening hours/);
   });
   it("админ ажлын цагийг өөрчилнө, бусад өөрчлөхгүй / the admin changes opening hours, others can't", async () => {
     const upd = (uid) => as(db, uid, `update clinic_hours set closes = '20:00' where branch_id = '${B.b1}' and weekday = 1`);
@@ -55,7 +55,7 @@ describe("цаг / scheduling", () => {
     expect((await book(U.reception1, { from: at("19:00"), to: at("19:30") })).error).toBeUndefined();
   });
   it("баярын өдөр татгалзана / rejects holidays", async () => {
-    expect(msg(await book(U.reception1, { from: at("10:00", "2027-01-01"), to: at("10:30", "2027-01-01") }))).toMatch(/holiday/);
+    expect(msg(await book(U.reception1, { from: at("10:00", D.holiday), to: at("10:30", D.holiday) }))).toMatch(/holiday/);
   });
   it("эмч ажилладаггүй салбарт татгалзана / rejects a branch the dentist doesn't work at", async () => {
     expect(msg(await book(U.reception2, { dentist: U.dentistB, branch: B.b2, from: at("12:00"), to: at("12:30") }))).toMatch(/branch/);
@@ -249,5 +249,143 @@ describe("бусад дүрэм / other rules", () => {
     const q = `insert into service_prices (service_id, price, set_by) values ($1, 12000, $2)`;
     expect((await as(db, U.head, q, [S.exam, U.head])).error).toBeUndefined();
     expect((await as(db, U.reception1, q, [S.exam, U.reception1])).error?.code).toBe("42501");
+  });
+});
+
+/* Хараат бус шалгалтаас гарсан серверийн хамгаалалт / Server guards from the independent review */
+describe("серверийн хамгаалалт / server guards", () => {
+  const visit = async (uid = U.dentistA, patient = P.p2, branch = B.b1) => {
+    const v = await as(db, uid, `insert into visits (branch_id, patient_id, dentist_id) values ($1,$2,$3) returning id`, [branch, patient, uid]);
+    expect(v.error).toBeUndefined();
+    return v.rows[0].id;
+  };
+  const items = JSON.stringify([{ service_id: S.exam }]);
+  const invoice = async () => (await as(db, U.dentistA, `select sign_visit($1, $2::jsonb) id`, [await visit(), items])).rows[0].id;
+  const pay = (inv, method, extra = "") =>
+    as(db, U.reception1, `insert into payments (invoice_id, branch_id, method, amount, idempotency_key${extra ? ", ebarimt_status, ebarimt_id, confirmed_at, provider_ref" : ""})
+      values ($1, $2, $3, 10000, gen_random_uuid()${extra}) returning id, status, ebarimt_status, ebarimt_id, provider_ref, extract(year from confirmed_at)::int y`,
+      [inv, B.b1, method]);
+  const year = new Date().getUTCFullYear();
+
+  it("админ аудитаас эмнэлзүйн агуулга харахгүй, зөвхөн мета / admin sees audit metadata only", async () => {
+    await as(db, U.dentistA, `select * from read_medical_records($1)`, [P.p1]);
+    expect((await as(db, U.sysadmin, `select * from audit_log`)).rows).toEqual([]);
+    const ev = (await as(db, U.sysadmin, `select * from audit_events()`)).rows;
+    expect(ev.length).toBeGreaterThan(0);
+    expect(Object.keys(ev[0])).not.toContain("detail");
+    expect(JSON.stringify(ev)).not.toMatch(/Пульпит|Пенициллин/);
+    expect(ev.some((e) => e.action === "READ" && e.table_name === "medical_records")).toBe(true);
+    expect((await as(db, U.manager, `select detail from audit_log where table_name = 'medical_records' and detail is not null`)).rows.length).toBeGreaterThan(0);
+    expect((await as(db, U.reception1, `select * from audit_events()`)).error?.code).toBe("42501");
+  });
+  it("идэвхгүй эмч үзлэг баталгаажуулж, ноорог засахгүй / an inactive dentist can't sign or edit drafts", async () => {
+    const v = await visit();
+    const rec = await as(db, U.dentistA, `insert into medical_records (visit_id, patient_id, branch_id, diagnosis) values ($1,$2,$3,'K02.1') returning id`, [v, P.p2, B.b1]);
+    await db.exec(`update profiles set is_active = false where id = '${U.dentistA}'`);
+    expect(msg(await as(db, U.dentistA, `select sign_visit($1, $2::jsonb)`, [VISIT1, items]))).toMatch(/not an active dentist/);
+    expect(msg(await as(db, U.dentistA, `select sign_visit($1, $2::jsonb)`, [v, items]))).toMatch(/not an active dentist/);
+    await as(db, U.dentistA, `update medical_records set diagnosis = 'x' where id = $1`, [rec.rows[0].id]);
+    expect((await db.query(`select diagnosis from medical_records where id = $1`, [rec.rows[0].id])).rows[0].diagnosis).toBe("K02.1");
+    expect(msg(await as(db, U.dentistA, `select amend_record($1, 'x', null, 'reason')`, [REC1]))).toMatch(/not an active dentist/);
+  });
+  it("удирдлага онлайн төлбөрийг баталгаажуулахгүй, зөвхөн төлбөрийн үйлчилгээ / only the payment service confirms online payments", async () => {
+    const p = (await pay(await invoice(), "qpay")).rows[0];
+    expect(p.status).toBe("pending");
+    expect(msg(await as(db, U.manager, `update payments set status = 'confirmed' where id = $1`, [p.id]))).toMatch(/payment service/);
+    expect((await db.query(`select status from payments where id = $1`, [p.id])).rows[0].status).toBe("pending");
+    await db.exec(`update payments set status = 'confirmed' where id = '${p.id}'`);   // төлбөрийн үйлчилгээ / the payment service
+    const after = (await db.query(`select status, ebarimt_status, confirmed_at is not null c from payments where id = $1`, [p.id])).rows[0];
+    expect(after).toEqual({ status: "confirmed", ebarimt_status: "pending", c: true });
+  });
+  it("бэлэн төлбөрийн И-Баримт, цагийг сервер тогтооно / the server sets a cash payment's receipt and time", async () => {
+    const r = await pay(await invoice(), "cash", ", 'issued', 'FAKE-1', '2020-01-01', 'FAKE-REF'");
+    expect(r.error).toBeUndefined();
+    expect(r.rows[0]).toMatchObject({ status: "confirmed", ebarimt_status: "pending", ebarimt_id: null, provider_ref: null, y: year });
+    expect(msg(await as(db, U.manager, `update payments set ebarimt_status = 'issued' where id = $1`, [r.rows[0].id]))).toMatch(/set by the server/);
+  });
+  it("энгийн эмч эмчилдэггүй өвчтөний утсыг засахгүй / a dentist can't edit a patient they don't treat", async () => {
+    await as(db, U.dentistB, `update patients set phone = '99000099' where id = $1`, [P.p1]);
+    expect((await db.query(`select phone from patients where id = $1`, [P.p1])).rows[0].phone).toBe("99000001");
+    expect((await as(db, U.dentistA, `update patients set phone = '99000011' where id = $1 returning id`, [P.p1])).rows.length).toBe(1);
+    expect((await as(db, U.head, `update patients set phone = '99000012' where id = $1 returning id`, [P.p2])).rows.length).toBe(1);
+  });
+  it("эмчилж буй эмчийн харшлын засвар хадгалагдаж, аудитад өвчтөний ID-тай / the treating dentist's allergy edit persists, audited with the patient ID", async () => {
+    expect((await as(db, U.dentistA, `select save_patient_clinical($1, '{Латекс}', '{}', null, null, 'синтетик')`, [P.p1])).error).toBeUndefined();
+    const back = (await as(db, U.dentistA, `select allergies, updated_by from read_patient_clinical($1)`, [P.p1])).rows[0];
+    expect(back).toEqual({ allergies: ["Латекс"], updated_by: U.dentistA });
+    expect((await as(db, U.dentistB, `select save_patient_clinical($1, '{}', '{}', null, null, null)`, [P.p1])).error?.code).toBe("42501");
+    expect((await as(db, U.reception1, `select save_patient_clinical($1, '{}', '{}', null, null, null)`, [P.p1])).error?.code).toBe("42501");
+    const a = (await db.query(`select actor, row_id, row_key from audit_log where table_name = 'patient_clinical' and action = 'UPDATE' order by id desc limit 1`)).rows[0];
+    expect(a).toEqual({ actor: U.dentistA, row_id: P.p1, row_key: { patient_id: P.p1 } });
+    expect((await db.query(`select count(*)::int n from audit_log where row_key is null or row_id is null`)).rows[0].n).toBe(0);
+  });
+  it("ажлын цагийн аудит салбар, гарагаар таних түлхүүртэй / clinic-hours audit carries branch and weekday", async () => {
+    await as(db, U.sysadmin, `update clinic_hours set closes = '19:00' where branch_id = $1 and weekday = 1`, [B.b1]);
+    const a = (await db.query(`select row_id, row_key from audit_log where table_name = 'clinic_hours' and action = 'UPDATE'`)).rows;
+    expect(a).toEqual([{ row_id: B.b1, row_key: { branch_id: B.b1, weekday: 1 } }]);
+  });
+  it("цуцалсан цагийг сэргээхэд ажлын цагийг дахин шалгана / reactivating a cancelled slot re-checks opening hours", async () => {
+    await as(db, U.reception1, `update appointments set status = 'cancelled' where id = $1`, [APPT1]);
+    await db.exec(`update clinic_hours set opens = '11:00' where branch_id = '${B.b1}' and weekday = 1`);
+    expect(msg(await as(db, U.reception1, `update appointments set status = 'confirmed' where id = $1`, [APPT1]))).toMatch(/opening hours/);
+    await db.exec(`insert into holidays (day, name) values ('${D.mon}', 'Нэмэлт')`);
+    await db.exec(`update clinic_hours set opens = '09:00' where branch_id = '${B.b1}' and weekday = 1`);
+    expect(msg(await as(db, U.reception1, `update appointments set status = 'confirmed' where id = $1`, [APPT1]))).toMatch(/holiday/);
+  });
+  it("батлагдсан цаг хуваарь багассан ч ирсэн төлөвт шилжинэ; дууссан цаг өөрчлөгдөхгүй / a confirmed slot still checks in after narrowing; completed is final", async () => {
+    await db.exec(`update clinic_hours set opens = '11:00' where branch_id = '${B.b1}' and weekday = 1`);
+    expect((await as(db, U.reception1, `update appointments set status = 'arrived' where id = $1`, [APPT1])).error).toBeUndefined();
+    expect(msg(await as(db, U.reception1, `update appointments set status = 'completed' where id = $1`, [APPT1]))).toMatch(/signing its visit/);
+    await as(db, U.dentistA, `select sign_visit($1, $2::jsonb)`, [VISIT1, items]);
+    expect((await db.query(`select status from appointments where id = $1`, [APPT1])).rows[0].status).toBe("completed");
+    expect(msg(await as(db, U.reception1, `update appointments set status = 'cancelled' where id = $1`, [APPT1]))).toMatch(/completed/);
+  });
+  it("өнгөрсөн өдөрт шинэ цаг авахгүй / no new booking in the past", async () => {
+    const past = new Date(new Date(D.mon).getTime() - 14 * 864e5).toISOString().slice(0, 10);   // мөн Даваа / also a Monday
+    expect(msg(await book(U.reception1, { from: at("10:00", past), to: at("10:30", past) }))).toMatch(/past/);
+  });
+  it("үзлэгийн салбар цагийнхтай таарна / a visit's branch matches its appointment", async () => {
+    const r = await as(db, U.dentistA, `insert into visits (branch_id, patient_id, dentist_id, appointment_id) values ($1,$2,$3,$4)`, [B.b2, P.p1, U.dentistA, APPT1]);
+    expect(msg(r)).toMatch(/branch/);
+    expect(msg(await as(db, U.dentistB, `insert into visits (branch_id, patient_id, dentist_id) values ($1,$2,$3)`, [B.b2, P.p2, U.dentistB]))).toMatch(/branch/);
+  });
+  it("рентгенч захиалгын өвчтөнийг солихгүй, зөвхөн зураг авна / the radiologist can't change an order's patient, only capture", async () => {
+    const x = (await db.query(`select id from xray_images limit 1`)).rows[0].id;
+    expect(msg(await as(db, U.radiologist, `update xray_images set patient_id = $2 where id = $1`, [x, P.p2]))).toMatch(/never change/);
+    expect(msg(await as(db, U.radiologist, `update xray_images set status = 'reported' where id = $1`, [x]))).toMatch(/cannot go/);
+    const sha = "a".repeat(64);
+    const c = await as(db, U.radiologist, `update xray_images set status = 'captured', storage_path = 'synthetic/1.png', sha256 = $2, captured_at = '2020-01-01'
+      where id = $1 returning assigned_to, extract(year from captured_at)::int y`, [x, sha]);
+    expect(c.rows[0]).toEqual({ assigned_to: U.radiologist, y: year });
+    expect(msg(await as(db, U.radiologist, `update xray_images set storage_path = 'other.png' where id = $1`, [x]))).toMatch(/never changes/);
+  });
+  it("FDI шүдний код: сүүн 51–85, байнгын 11–48 / FDI tooth codes: primary 51–85, permanent 11–48", async () => {
+    const v = await visit();
+    const ins = (t) => as(db, U.dentistA, `insert into medical_records (visit_id, patient_id, branch_id, tooth, diagnosis) values ($1,$2,$3,$4,'K02.1')`, [v, P.p2, B.b1, t]);
+    for (const bad of ["58", "19", "49", "86", "10"]) expect((await ins(bad)).error?.code).toBe("23514");
+    for (const ok of ["55", "85", "11", "48"]) expect((await ins(ok)).error).toBeUndefined();
+  });
+  it("засвар шинэ мөр, зохиогч, цаг, шалтгаантай; эх хэвээр / a correction is a new row with author, time and reason; the original stays", async () => {
+    const id = (await as(db, U.dentistA, `select amend_record($1, 'K04.1 Пульпит (засвар)', null, 'Буруу код') id`, [REC1])).rows[0].id;
+    const rows = (await as(db, U.dentistA, `select id, diagnosis, amends_id, amend_reason, status, dentist_id from read_medical_records($1)`, [P.p1])).rows;
+    expect(rows.find((r) => r.id === REC1).diagnosis).toBe("K04.0 Пульпит");
+    expect(rows.find((r) => r.id === id)).toMatchObject({ amends_id: REC1, amend_reason: "Буруу код", status: "signed", dentist_id: U.dentistA });
+    expect((await as(db, U.dentistA, `select amend_record($1, 'x', null, null)`, [REC1])).error?.code).toBe("23514");
+    expect((await as(db, U.dentistB, `select amend_record($1, 'x', null, 'reason')`, [REC1])).error?.code).toBe("42501");
+    expect((await as(db, U.head, `select amend_record($1, 'x', null, 'Ахлах эмчийн засвар')`, [REC1])).error).toBeUndefined();
+    const direct = await as(db, U.dentistA, `insert into medical_records (visit_id, patient_id, branch_id, diagnosis, amends_id, amend_reason) values ($1,$2,$3,'x',$4,'r')`, [VISIT1, P.p1, B.b1, REC1]);
+    expect(msg(direct)).toMatch(/amend_record/);
+  });
+  it("хяналтын тэмдэглэлийн цагийг сервер тогтооно / the server sets the review time", async () => {
+    const r = await as(db, U.head, `insert into record_reviews (record_id, remark, created_at, reviewer_id) values ($1, 'Зөв', '2020-01-01', $2)
+      returning reviewer_id, extract(year from created_at)::int y`, [REC1, U.dentistB]);
+    expect(r.rows[0]).toEqual({ reviewer_id: U.head, y: year });
+  });
+  it("баталгаажсан үзлэг, тэмдэглэлийг шууд үүсгэхгүй / no direct signed visit or record", async () => {
+    expect(msg(await as(db, U.dentistA, `insert into visits (branch_id, patient_id, dentist_id, status, signed_at) values ($1,$2,$3,'signed',now())`, [B.b1, P.p2, U.dentistA]))).toMatch(/sign_visit/);
+    const v = await visit();
+    expect(msg(await as(db, U.dentistA, `insert into medical_records (visit_id, patient_id, branch_id, diagnosis, status, signed_at) values ($1,$2,$3,'x','signed',now())`, [v, P.p2, B.b1]))).toMatch(/sign_visit/);
+    const d = (await as(db, U.dentistA, `insert into medical_records (visit_id, patient_id, branch_id, diagnosis) values ($1,$2,$3,'x') returning id`, [v, P.p2, B.b1])).rows[0].id;
+    expect(msg(await as(db, U.dentistA, `update medical_records set status = 'signed', signed_at = now() where id = $1`, [d]))).toMatch(/content of a draft/);
   });
 });
