@@ -19,6 +19,15 @@ language sql stable security definer set search_path = public as $$
       or exists (select 1 from visits v where v.patient_id = p and v.dentist_id = auth.uid())
 $$;
 
+-- Өвчтөн миний салбарт хамаарах эсэх: тэнд цаг, үзлэгтэй, эсвэл шинэ бүртгэл (цаг, үзлэггүй)
+-- Does the patient belong to my branches: an appointment or visit there, or a new record with neither
+create function in_my_branches(p uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from appointments a where a.patient_id = p and a.branch_id in (select my_branches()))
+      or exists (select 1 from visits v where v.patient_id = p and v.branch_id in (select my_branches()))
+      or not (exists (select 1 from appointments a where a.patient_id = p) or exists (select 1 from visits v where v.patient_id = p))
+$$;
+
 create function local_time(t timestamptz) returns timestamp
 language sql immutable as $$ select t at time zone 'Asia/Ulaanbaatar' $$;
 
@@ -98,12 +107,20 @@ begin
 end $$;
 create trigger profiles_guard before update on profiles for each row execute function profiles_guard();
 
+-- Холбоо барих мэдээлэл: ресепшн, эмчилж буй эмч (эзэмшигч, 2026-12-31). Удирдлага зөвхөн нэгтгэж, идэвхгүй болгоно.
+-- Contact details: the receptionist and the treating dentist. The manager only merges and deactivates.
 create function patients_guard() returns trigger language plpgsql as $$
 begin
+  if current_user <> 'authenticated' then return new; end if;
   if (new.is_active is distinct from old.is_active or new.merged_into_id is distinct from old.merged_into_id)
-     and current_user = 'authenticated' and coalesce(my_role()::text, '') <> 'manager' then
+     and coalesce(my_role()::text, '') <> 'manager' then
     raise exception 'only a manager can merge or deactivate patients';
   end if;
+  if coalesce(my_role()::text, '') = 'manager'
+     and (to_jsonb(new) - array['is_active', 'merged_into_id']) <> (to_jsonb(old) - array['is_active', 'merged_into_id']) then
+    raise exception 'a manager only merges or deactivates patients; contact details are edited by the receptionist or the treating dentist';
+  end if;
+  if new.patient_no <> old.patient_no or new.created_at <> old.created_at then raise exception 'a patient number never changes'; end if;
   return new;
 end $$;
 create trigger patients_guard before update on patients for each row execute function patients_guard();

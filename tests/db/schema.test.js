@@ -308,7 +308,28 @@ describe("серверийн хамгаалалт / server guards", () => {
     await as(db, U.dentistB, `update patients set phone = '99000099' where id = $1`, [P.p1]);
     expect((await db.query(`select phone from patients where id = $1`, [P.p1])).rows[0].phone).toBe("99000001");
     expect((await as(db, U.dentistA, `update patients set phone = '99000011' where id = $1 returning id`, [P.p1])).rows.length).toBe(1);
-    expect((await as(db, U.head, `update patients set phone = '99000012' where id = $1 returning id`, [P.p2])).rows.length).toBe(1);
+  });
+  it("холбоо барих мэдээлэл: ресепшн салбартаа, эмчилж буй эмч; удирдлага, ахлах эмч бусдынхыг засахгүй / contact edits: receptionist in branch, treating dentist; not the manager or a non-treating head dentist", async () => {
+    const phone = async (p) => (await db.query(`select phone from patients where id = $1`, [p])).rows[0].phone;
+    const edit = (uid, p, ph) => as(db, uid, `update patients set phone = $2 where id = $1 returning id`, [p, ph]);
+    // Ресепшн / receptionist: p1 зөвхөн салбар 1-д / p1 only at branch 1; p2 салбар 2-т цагтай / p2 has a branch-2 appointment
+    expect((await edit(U.reception1, P.p1, "99000021")).rows.length).toBe(1);
+    expect((await edit(U.reception2, P.p1, "99000022")).rows.length).toBe(0);
+    expect(await phone(P.p1)).toBe("99000021");
+    expect((await edit(U.reception2, P.p2, "99000023")).rows.length).toBe(1);
+    const np = (await as(db, U.reception2, `insert into patients (full_name, phone) values ('Ж. Шинэ', '99000030') returning id`)).rows[0].id;
+    expect((await edit(U.reception2, np, "99000031")).rows.length).toBe(1);   // шинэ бүртгэл / new record, no appointments
+    // Ахлах эмч: эмчилдэггүй бол үгүй, эмчилбэл тийм / head dentist: no unless treating
+    expect((await edit(U.head, P.p2, "99000024")).rows.length).toBe(0);
+    await db.exec(`insert into appointments (branch_id, patient_id, dentist_id, starts_at, ends_at) values ('${B.b1}', '${P.p2}', '${U.head}', '${at("16:00")}', '${at("16:30")}')`);
+    expect((await edit(U.head, P.p2, "99000025")).rows.length).toBe(1);
+    // Удирдлага: утас засахгүй, идэвхгүй болгоно / manager: no phone edits, may deactivate
+    expect(msg(await edit(U.manager, P.p1, "99000026"))).toMatch(/only merges or deactivates/);
+    expect((await as(db, U.manager, `update patients set is_active = false where id = $1`, [P.p3])).error).toBeUndefined();
+    // Идэвхгүй ресепшн / inactive receptionist
+    await db.exec(`update profiles set is_active = false where id = '${U.reception1}'`);
+    expect((await edit(U.reception1, P.p1, "99000027")).rows.length).toBe(0);
+    expect(await phone(P.p1)).toBe("99000021");
   });
   it("эмчилж буй эмчийн харшлын засвар хадгалагдаж, аудитад өвчтөний ID-тай / the treating dentist's allergy edit persists, audited with the patient ID", async () => {
     expect((await as(db, U.dentistA, `select save_patient_clinical($1, '{Латекс}', '{}', null, null, 'синтетик')`, [P.p1])).error).toBeUndefined();
