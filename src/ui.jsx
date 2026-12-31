@@ -18,4 +18,4 @@ export const Lock = ({ children }) => <div className="lock"><Icon n="lock" /><sp
 
 export const Fld = ({ label, children }) => <label className="fld">{label}{children}</label>;
 
-export const Switch = ({ on, onChange, label }) => <button className="sw" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} />;
+export const Switch = ({ on, onChange, label, disabled }) => <button className="sw" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)} />;

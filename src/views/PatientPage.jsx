@@ -149,8 +149,8 @@ export function PatientPage() {
           </div>
           <div className="panel pad" style={{ display: "grid", gap: 14 }}>
             <b>Өвчтөний зөвшөөрөл</b>
-            <div className="flex" style={{ flexWrap: "nowrap" }}><div className="grow"><b style={{ fontWeight: 500 }}>Цагийн сануулга</b><div className="hint">Цагийн өмнөх өдөр нэг SMS</div></div><Switch on={p.sms} onChange={(v) => act.pref(pid, "sms", v)} label="Цагийн сануулга" /></div>
-            <div className="flex" style={{ flexWrap: "nowrap" }}><div className="grow"><b style={{ fontWeight: 500 }}>Үзлэгийн урилга</b><div className="hint">{p.recallMonths} сар тутам нэг SMS</div></div><Switch on={p.recall} onChange={(v) => act.pref(pid, "recall", v)} label="Үзлэгийн урилга" /></div>
+            <div className="flex" style={{ flexWrap: "nowrap" }}><div className="grow"><b style={{ fontWeight: 500 }}>Цагийн сануулга</b><div className="hint">Цагийн өмнөх өдөр нэг SMS</div></div><Switch on={p.sms} onChange={(v) => act.pref(pid, "sms", v)} disabled={!can.contact(pid)} label="Цагийн сануулга" /></div>
+            <div className="flex" style={{ flexWrap: "nowrap" }}><div className="grow"><b style={{ fontWeight: 500 }}>Үзлэгийн урилга</b><div className="hint">{p.recallMonths} сар тутам нэг SMS</div></div><Switch on={p.recall} onChange={(v) => act.pref(pid, "recall", v)} disabled={!can.contact(pid)} label="Үзлэгийн урилга" /></div>
             <p className="hint">Өвчтөн ирэхдээ таблет дээр сонгосон. Утсаар хүсвэл эндээс өөрчилнө.</p>
             {can.desk && <button className="btn" disabled={!p.sms} onClick={() => act.sms(pid, "Цагийн сануулга")}>Сануулга илгээх</button>}
             {!p.sms && <p className="hint">Өвчтөн сануулга авахыг зөвшөөрөөгүй.</p>}

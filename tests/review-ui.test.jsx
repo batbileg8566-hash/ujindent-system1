@@ -198,3 +198,22 @@ describe("үзлэг эхэлсэн цаг / an appointment with a started visit
     expect(screen.queryByRole("button", { name: "Цаг цуцлах" })).toBeNull();
   });
 });
+
+describe("холбоо барих мэдээлэл (эзэмшигч, 12-31) / contact details", () => {
+  it("удирдлага мэдэгдлийн зөвшөөрлийг өөрчлөхгүй, ресепшн өөрчилнө / the manager can't change message consent; the receptionist can", () => {
+    renderApp();
+    loginAs(USERS.manager);
+    openPatient("Ж. Өвчтөн-1");
+    fireEvent.click(screen.getByRole("tab", { name: "Мэдэгдэл" }));
+    const sw = () => screen.getByRole("switch", { name: "Цагийн сануулга" });
+    expect(sw().disabled).toBe(true);
+    fireEvent.click(sw());
+    expect(sw().getAttribute("aria-checked")).toBe("true");
+    loginAs(USERS.receptionist);
+    openPatient("Ж. Өвчтөн-1");
+    fireEvent.click(screen.getByRole("tab", { name: "Мэдэгдэл" }));
+    expect(sw().disabled).toBe(false);
+    fireEvent.click(sw());
+    expect(sw().getAttribute("aria-checked")).toBe("false");
+  });
+});

@@ -59,6 +59,7 @@ export function App() {
   const paidOf = (invId) => s.payments.filter((y) => y.invoiceId === invId && y.status === "confirmed").reduce((t, y) => t + y.amount, 0);
   const invStatus = (inv) => { const p = paidOf(inv.id), t = invTotal(inv); return p >= t ? "paid" : p > 0 ? "partial" : "unpaid"; };
   const isDentist = role === "dentist" || role === "head_dentist";
+  const inMyBranches = (id) => { const xs = [...s.appts, ...s.visits].filter((x) => x.patientId === id); return !xs.length || xs.some((x) => myBranches.includes(x.branchId)); };
   const treats = (id) => isDentist && (s.appts.some((a) => a.patientId === id && a.dentistId === me.id && a.status !== "cancelled") || s.visits.some((v) => v.patientId === id && v.dentistId === me.id));
   /* Удирдлага, ахлах эмч бүгдийг харна (4В, 2Б) / Manager and head dentist see all clinical data */
   const seesAll = role === "manager" || role === "head_dentist";
@@ -74,6 +75,9 @@ export function App() {
     /* Эмчилгээний төлөвлөгөө, рентген захиалга: эмчилж буй эмч, ахлах эмч (өгөгдлийн сантай адил). Удирдлага зөвхөн уншина.
        Treatment plans and X-ray orders: the treating dentist or the head dentist, as in the database. The manager only reads. */
     plan: (id) => role === "head_dentist" || (role === "dentist" && treats(id)),
+    /* Холбоо барих мэдээлэл, мэдэгдлийн зөвшөөрөл: ресепшн салбартаа, эмчилж буй эмч (эзэмшигч, 12-31). Удирдлага засахгүй.
+       Contact details and message consent: the receptionist in their branches, the treating dentist. Not the manager. */
+    contact: (id) => (role === "receptionist" && inMyBranches(id)) || treats(id),
     orderXray: (id) => role === "head_dentist" || (role === "dentist" && treats(id)),
     /* Засвар: зохиогч эсвэл ахлах эмч / Corrections: the author or the head dentist */
     amend: (r) => r.status === "signed" && (role === "head_dentist" || (role === "dentist" && r.dentistId === me.id)),
@@ -161,7 +165,7 @@ export function App() {
       setS((p) => ({ ...p, patients: [...p.patients, np], audit: [log("Өвчтөн бүртгэсэн", "patients"), ...p.audit] }));
       setModal(null); openPatient(np.id); say("Өвчтөн бүртгэгдлээ.");
     },
-    pref(id, key, val) { setS((p) => ({ ...p, patients: p.patients.map((x) => (x.id === id ? { ...x, [key]: val } : x)), audit: [log("Мэдэгдлийн тохиргоо", "patients"), ...p.audit] })); },
+    pref(id, key, val) { if (!can.contact(id)) return; setS((p) => ({ ...p, patients: p.patients.map((x) => (x.id === id ? { ...x, [key]: val } : x)), audit: [log("Мэдэгдлийн тохиргоо", "patients"), ...p.audit] })); },
     /* Үзлэг тусдаа ID-тай, цагтай холбогдоно (асуулт 15) / A visit has its own ID, linked to the appointment */
     /* Дууссан үзлэгийг дахин нээж засахгүй (эзэмшигч, 12-26) / A finished visit is never reopened or edited */
     startVisit(ap) {
