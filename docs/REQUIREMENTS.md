@@ -51,7 +51,7 @@
 | Өгөгдөл / Data | Админ / Admin | Удирдлага / Manager | Эмч / Dentist | Ахлах эмч / Head dentist | Ресепшн / Receptionist | Рентгенч / Radiologist | Тайлбар / Notes |
 |---|:-:|:-:|:-:| :-: |:-:|:-:|---|
 | Хэрэглэгч, салбар, тохиргоо / Users, branches, settings | ● | ◐ | ○ | ○ | ○ | ○ | Удирдлага уншина / Manager reads |
-| Өвчтөний холбоо барих мэдээлэл / Patient contact details | ○ | ◐ | ● | ● | ● | ◐ | Удирдлага уншина. Рентгенч нэр, төрсөн огноо, утасгүй / Manager reads. Radiologist: name and birth date, no phone |
+| Өвчтөний холбоо барих мэдээлэл / Patient contact details | ○ | ◐ | ◐ | ◐ | ◐ | ◐ | Удирдлага уншина. Рентгенч нэр, төрсөн огноо, утасгүй / Manager reads. Radiologist: name and birth date, no phone. Засах: ресепшн салбартаа, эмч ба ахлах эмч эмчилж буй өвчтөнөө (эзэмшигч, 2026-12-31) / Editing: receptionist in branch, dentist and head dentist for patients they treat |
 | Харшил, эрүүл мэндийн асуумж / Allergies, health questionnaire | ○ | ◐ | ◐ | ● | ○ | ◐ | Удирдлага уншина (4В). Эмч: эмчилж буй өвчтөн. Рентгенч уншина (3А) / Manager reads. Dentist: own patients. Radiologist reads |
 | Цаг захиалга / Appointments | ○ | ◐ | ◐ | ● | ◐ | ○ | Удирдлага уншина. Эмч өөрийн. Ресепшн харьяа салбар / Manager reads. Dentist own. Receptionist own branch |
 | Онош, эмчилгээний тэмдэглэл / Diagnoses, treatment notes | ○ | ◐ | ◐ | ● | ○ | ○ | Удирдлага бүгдийг уншина (4В), уншилт аудитад бичигдэнэ. Эмч цагтай өвчтөнөө уншина, өөрийн ноорогоо засна / Manager reads all, every read is audited. Dentist reads own patients, edits own drafts |
@@ -130,7 +130,7 @@
 | Хяналт / Review | Хяналтын тэмдэглэлийн цаг, зохиогчийг сервер тогтооно, өөрчлөгдөхгүй / The server sets a review remark's time and author; remarks never change |
 | Рентген / X-ray | Захиалгын өвчтөн, салбар, үзлэг, шүд, төрөл өөрчлөгдөхгүй; рентгенч зөвхөн зураг авна (ordered → captured → reported) / An order's patient, branch, visit, tooth and type never change; the radiologist only captures |
 | Харшил бичих / Writing allergies | save_patient_clinical: эмчилж буй эмч, ахлах эмч, аудиттай / the treating dentist or the head dentist, audited |
-| Өвчтөний мэдээлэл / Patient details | Энгийн эмч зөвхөн эмчилж буй өвчтөнөө засна / A dentist edits only patients they treat |
+| Өвчтөний холбоо барих мэдээлэл / Patient contact details | Эзэмшигчийн шийдвэр (2026-12-31): ресепшн өөрийн салбарын өвчтөн (тэнд цаг, үзлэгтэй эсвэл шинэ бүртгэл), эмч ба ахлах эмч зөвхөн эмчилж буй өвчтөнөө засна. Удирдлага засахгүй, зөвхөн нэгтгэж, идэвхгүй болгоно / Owner's decision: a receptionist edits patients of their branches (an appointment or visit there, or a new record); a dentist or head dentist only patients they treat. The manager doesn't edit, only merges and deactivates |
 | Шүдний код / Tooth codes | FDI: байнгын 11–48, сүүн 51–85 / FDI: permanent 11–48, primary 51–85 |
 
 ### 5.1 Цаг / Scheduling

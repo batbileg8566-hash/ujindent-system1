@@ -16,7 +16,7 @@ revoke all on all functions in schema public from anon, authenticated, public;
 grant usage on schema public to authenticated;
 grant select, insert, update on all tables in schema public to authenticated;   -- DELETE хэнд ч үгүй / no deletes
 grant usage on sequence patient_no_seq to authenticated;
-grant execute on function my_role(), my_branches(), treats(uuid), local_time(timestamptz), can_read_clinical(uuid),
+grant execute on function my_role(), my_branches(), treats(uuid), in_my_branches(uuid), local_time(timestamptz), can_read_clinical(uuid),
   sign_visit(uuid, jsonb), amend_record(uuid, text, text, text), save_patient_clinical(uuid, text[], text[], text, boolean, text),
   read_patient_clinical(uuid), read_medical_records(uuid), read_xrays(uuid), radiology_worklist(), audit_events(timestamptz)
   to authenticated;
@@ -49,10 +49,13 @@ create policy patients_read on patients for select to authenticated
   using (has_role('manager', 'head_dentist', 'dentist', 'receptionist'));
 create policy patients_insert on patients for insert to authenticated
   with check (has_role('manager', 'head_dentist', 'dentist', 'receptionist'));
--- Энгийн эмч зөвхөн өөрийн эмчилж буй өвчтөний мэдээллийг засна
--- A dentist edits only patients they treat
+-- Засах: ресепшн өөрийн салбарын өвчтөн, эмч ба ахлах эмч эмчилж буй өвчтөнөө (эзэмшигч, 2026-12-31).
+-- Удирдлага нэгтгэх, идэвхгүй болгоход л орно; бусад баганыг patients_guard хаана.
+-- Editing: a receptionist for patients of their branches, a dentist or head dentist for patients they treat.
+-- The manager gets in only to merge or deactivate; patients_guard blocks every other column.
 create policy patients_update on patients for update to authenticated
-  using (has_role('manager', 'head_dentist', 'receptionist') or (has_role('dentist') and treats(id)));
+  using (has_role('manager') or (has_role('receptionist') and in_my_branches(id))
+         or (has_role('dentist', 'head_dentist') and treats(id)));
 
 -- Харшил: зөвхөн read_patient_clinical()-ээр уншиж, save_patient_clinical()-ээр бичнэ. Шууд хандах бодлого байхгүй.
 -- Allergies: read only through read_patient_clinical(), written only through save_patient_clinical(). No direct policies.
