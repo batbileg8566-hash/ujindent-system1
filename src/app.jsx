@@ -59,7 +59,9 @@ export function App() {
   const paidOf = (invId) => s.payments.filter((y) => y.invoiceId === invId && y.status === "confirmed").reduce((t, y) => t + y.amount, 0);
   const invStatus = (inv) => { const p = paidOf(inv.id), t = invTotal(inv); return p >= t ? "paid" : p > 0 ? "partial" : "unpaid"; };
   const isDentist = role === "dentist" || role === "head_dentist";
-  const inMyBranches = (id) => { const xs = [...s.appts, ...s.visits].filter((x) => x.patientId === id); return !xs.length || xs.some((x) => myBranches.includes(x.branchId)); };
+  /* Салбаргүй бол үгүй; салбараас гарсан эмч тэнд эмчилсэн өвчтөнийг засахгүй (эзэмшигч, 12-31) / No branch, no edits; a dentist who left a branch can't edit its patients */
+  const inMyBranches = (id) => { const xs = [...s.appts, ...s.visits].filter((x) => x.patientId === id); return myBranches.length > 0 && (!xs.length || xs.some((x) => myBranches.includes(x.branchId))); };
+  const treatsHere = (id) => isDentist && [...s.appts.filter((a) => a.status !== "cancelled"), ...s.visits].some((x) => x.patientId === id && x.dentistId === me.id && me.branches.includes(x.branchId));
   const treats = (id) => isDentist && (s.appts.some((a) => a.patientId === id && a.dentistId === me.id && a.status !== "cancelled") || s.visits.some((v) => v.patientId === id && v.dentistId === me.id));
   /* Удирдлага, ахлах эмч бүгдийг харна (4В, 2Б) / Manager and head dentist see all clinical data */
   const seesAll = role === "manager" || role === "head_dentist";
@@ -77,7 +79,7 @@ export function App() {
     plan: (id) => role === "head_dentist" || (role === "dentist" && treats(id)),
     /* Холбоо барих мэдээлэл, мэдэгдлийн зөвшөөрөл: ресепшн салбартаа, эмчилж буй эмч (эзэмшигч, 12-31). Удирдлага засахгүй.
        Contact details and message consent: the receptionist in their branches, the treating dentist. Not the manager. */
-    contact: (id) => (role === "receptionist" && inMyBranches(id)) || treats(id),
+    contact: (id) => (role === "receptionist" && inMyBranches(id)) || treatsHere(id),
     orderXray: (id) => role === "head_dentist" || (role === "dentist" && treats(id)),
     /* Засвар: зохиогч эсвэл ахлах эмч / Corrections: the author or the head dentist */
     amend: (r) => r.status === "signed" && (role === "head_dentist" || (role === "dentist" && r.dentistId === me.id)),
