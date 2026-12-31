@@ -7,10 +7,13 @@ import { ROW, fmt, fromMin, hoursOf, initials, invTotal, slotsFor, toMin, uname 
 /* ═══════════ ХУВААРЬ ═══════════ */
 export function Today() {
   const { s, me, role, can, inBr, day, setDay, patient, setDrawer, setModal, invStatus, go, act, br, isDentist, dentists } = useApp();
-  const hrs = hoursOf(s.clinicHours, day), SLOTS = slotsFor(hrs), T0 = toMin(hrs[0]);
+  const hrs = hoursOf(s.clinicHours, br, day), SLOTS = slotsFor(hrs), T0 = toMin(hrs[0]);
   const [drag, setDrag] = useState(null); const [over, setOver] = useState(null);
   const appts = s.appts.filter((a) => a.date === day && inBr(a) && (role !== "dentist" || a.dentistId === me.id));
-  const cols = role === "dentist" ? [me] : dentists.filter((d) => br === "all" || d.branches.includes(br));
+  /* Идэвхгүй болсон эмчийн өмнө өгсөн цаг хуваарьт үлдэж, өөр эмчид чирж шилжүүлнэ; автоматаар цуцлахгүй
+     A deactivated dentist's existing bookings stay on the schedule for reassignment by drag; never auto-cancelled */
+  const gone = s.staff.filter((u) => !u.active && appts.some((a) => a.dentistId === u.id && !["cancelled", "no_show"].includes(a.status)));
+  const cols = role === "dentist" ? [me] : [...dentists.filter((d) => br === "all" || d.branches.includes(br)), ...gone];
   const shift = (n) => { const d = new Date(day + "T00:00:00"); d.setDate(d.getDate() + n); setDay(iso(d)); };
   const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes(), showNow = day === TODAY && nowMin > T0 && nowMin < toMin(hrs[1]);
   const live = appts.filter((a) => !["cancelled", "no_show"].includes(a.status));
@@ -34,11 +37,11 @@ export function Today() {
         <div className="panel" style={{ overflowX: "auto" }}>
           <div className="sched" style={{ gridTemplateColumns: `52px repeat(${cols.length}, minmax(160px,1fr))`, minWidth: 52 + cols.length * 160 }}>
             <div className="hd tcol" />
-            {cols.map((d) => <div key={d.id} className="hd"><div className="av">{initials(d.name)}</div><div className="grow"><b>{d.name}</b><small>{d.title}</small><div className="meter" title={"Ачаалал " + load(d) + "%"}><i style={{ width: load(d) + "%" }} /></div></div></div>)}
+            {cols.map((d) => <div key={d.id} className="hd" style={d.active ? undefined : { opacity: 0.6 }}><div className="av">{initials(d.name)}</div><div className="grow"><b>{d.name}</b><small>{d.active ? d.title : "Идэвхгүй. Цагийг өөр эмч рүү чирж шилжүүлнэ"}</small><div className="meter" title={"Ачаалал " + load(d) + "%"}><i style={{ width: load(d) + "%" }} /></div></div></div>)}
             <div className="tcol">{SLOTS.map((t) => <div key={t} className="t">{t.endsWith("00") ? t : ""}</div>)}</div>
             {cols.map((d) => (
               <div key={d.id} className="col">
-                {SLOTS.map((t) => can.book
+                {SLOTS.map((t) => can.book && d.active
                   ? <button key={t} className={"slot can" + (over === d.id + t ? " over" : "")} aria-label={`${d.name}, ${t} цаг нэмэх`} onClick={() => setModal({ type: "appt", dentistId: d.id, time: t, date: day })}
                       onDragOver={(e) => { if (drag) { e.preventDefault(); setOver(d.id + t); } }} onDragLeave={() => setOver(null)} onDrop={(e) => { e.preventDefault(); drop(d, t); }}>{over === d.id + t ? t + " руу зөөх" : ""}</button>
                   : <div key={t} className="slot" />)}

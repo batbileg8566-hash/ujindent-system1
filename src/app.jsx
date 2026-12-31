@@ -71,6 +71,12 @@ export function App() {
     recall: (id) => role === "head_dentist" || treats(id),
     schedules: role === "head_dentist",
     hours: role === "sysadmin",
+    /* Эмчилгээний төлөвлөгөө, рентген захиалга: эмчилж буй эмч, ахлах эмч (өгөгдлийн сантай адил). Удирдлага зөвхөн уншина.
+       Treatment plans and X-ray orders: the treating dentist or the head dentist, as in the database. The manager only reads. */
+    plan: (id) => role === "head_dentist" || (role === "dentist" && treats(id)),
+    orderXray: (id) => role === "head_dentist" || (role === "dentist" && treats(id)),
+    /* Засвар: зохиогч эсвэл ахлах эмч / Corrections: the author or the head dentist */
+    amend: (r) => r.status === "signed" && (role === "head_dentist" || (role === "dentist" && r.dentistId === me.id)),
     staff: role === "sysadmin",
     review: role === "head_dentist",
     /* Цаг зөөх, цуцлах: ресепшн салбартаа, эмч өөрийн, ахлах эмч бүгд, цуцлалтыг удирдлага ч хийнэ (3.1) */
@@ -97,7 +103,9 @@ export function App() {
     const st = toMin(time), en = st + Number(dur);
     const hol = s.holidays.find((h) => h.date === date);
     if (hol) return `${date} бол баярын өдөр (${hol.name}). Өөр өдөр сонгоно уу.`;
-    const [o, c] = s.clinicHours[new Date(date + "T00:00:00").getDay()];
+    const hrs = s.clinicHours[branchId]?.[new Date(date + "T00:00:00").getDay()];
+    if (!hrs) return `${bname(branchId)} салбарын ажлын цаг тохируулаагүй.`;
+    const [o, c] = hrs;
     if (st < toMin(o) || en > toMin(c)) return `Эмнэлгийн ажлын цагаас гадуур. Энэ өдөр ${o}–${c} ажиллана.`;
     if (date === TODAY && st < new Date().getHours() * 60 + new Date().getMinutes()) return "Өнгөрсөн цагт цаг өгөхгүй.";
     const wd = new Date(date + "T00:00:00").getDay();
@@ -169,8 +177,8 @@ export function App() {
     },
     /* Устгахгүй, идэвхгүй болгоно / Never deleted, deactivated */
     delRecord(id) { setS((p) => ({ ...p, records: p.records.map((r) => (r.id === id && r.status === "draft" && r.dentistId === me.id ? { ...r, status: "removed" } : r)), audit: [log("Ноорог идэвхгүй болгосон", "medical_records"), ...p.audit] })); },
-    addPlan(patientId, tooth, serviceId) { setS((p) => ({ ...p, plans: [...p.plans, { id: uid("t"), patientId, tooth, serviceId, status: "planned", by: me.id, date: TODAY }], audit: [log("Төлөвлөгөөнд нэмсэн", "treatment_plan"), ...p.audit] })); },
-    delPlan(id) { setS((p) => ({ ...p, plans: p.plans.map((t) => (t.id === id && t.status === "planned" ? { ...t, status: "removed" } : t)), audit: [log("Төлөвлөгөөнөөс хассан", "treatment_plan"), ...p.audit] })); },
+    addPlan(patientId, tooth, serviceId) { if (!can.plan(patientId)) return; setS((p) => ({ ...p, plans: [...p.plans, { id: uid("t"), patientId, tooth, serviceId, status: "planned", by: me.id, date: TODAY }], audit: [log("Төлөвлөгөөнд нэмсэн", "treatment_plan"), ...p.audit] })); },
+    delPlan(id) { const t0 = s.plans.find((t) => t.id === id); if (!t0 || !can.plan(t0.patientId)) return; setS((p) => ({ ...p, plans: p.plans.map((t) => (t.id === id && t.status === "planned" ? { ...t, status: "removed" } : t)), audit: [log("Төлөвлөгөөнөөс хассан", "treatment_plan"), ...p.audit] })); },
     signVisit(v, cart) {
       /* Нэг үзлэгт нэг нэхэмжлэх / One invoice per visit */
       if (s.invoices.some((i) => i.visitId === v.visitId) || s.visits.some((x) => x.id === v.visitId && x.status === "signed")) { setVisit(null); return; }
@@ -187,6 +195,7 @@ export function App() {
       say(`Үзлэг баталгаажлаа. ${fmt(invTotal(inv))}-ийн нэхэмжлэх кассад очлоо.`);
     },
     orderXray(patientId, tooth, modality) {
+      if (!can.orderXray(patientId)) return;
       setS((p) => ({ ...p, xrays: [{ id: uid("x"), patientId, branchId: wb, tooth, modality, status: "ordered", orderedBy: me.id, date: TODAY }, ...p.xrays], audit: [log("Рентген захиалсан", "xray_images"), ...p.audit] }));
       setModal(null); say("Рентгений захиалга рентгенчийн жагсаалтад орлоо.");
     },
@@ -233,9 +242,9 @@ export function App() {
       setS((p) => ({ ...p, staff: p.staff.map((x) => (x.id === id ? { ...x, active } : x)), audit: [log(active ? "Ажилтныг идэвхжүүлсэн" : "Ажилтныг идэвхгүй болгосон", "profiles"), ...p.audit] }));
       say(active ? `${u.name} дахин идэвхтэй боллоо.` : `${u.name} идэвхгүй боллоо.${ahead ? ` Өмнө өгсөн ${ahead} цагийг өөр эмчид шилжүүлэх хэрэгтэй.` : ""}`);
     },
-    setClinicHours(weekday, open, close) {
+    setClinicHours(branchId, weekday, open, close) {
       if (!can.hours || open >= close) return;
-      setS((p) => ({ ...p, clinicHours: { ...p.clinicHours, [weekday]: [open, close] }, audit: [log("Эмнэлгийн ажлын цаг өөрчилсөн", "clinic_hours"), ...p.audit] }));
+      setS((p) => ({ ...p, clinicHours: { ...p.clinicHours, [branchId]: { ...p.clinicHours[branchId], [weekday]: [open, close] } }, audit: [log("Эмнэлгийн ажлын цаг өөрчилсөн", "clinic_hours"), ...p.audit] }));
     },
     setSchedule(dentistId, branchId, patch) {
       setS((p) => ({ ...p, schedules: p.schedules.map((x) => (x.dentistId === dentistId && x.branchId === branchId ? { ...x, ...patch } : x)), audit: [log("Эмчийн хуваарь өөрчилсөн", "dentist_schedules"), ...p.audit] }));
@@ -244,6 +253,16 @@ export function App() {
       setS((p) => ({ ...p, holidays: [...p.holidays.filter((h) => h.date !== date), { date, name }], audit: [log("Баярын өдөр нэмсэн", "holidays"), ...p.audit] }));
     },
     delHoliday(date) { setS((p) => ({ ...p, holidays: p.holidays.filter((h) => h.date !== date), audit: [log("Баярын өдөр хассан", "holidays"), ...p.audit] })); },
+    /* Засвар: эх тэмдэглэл хэвээр, шинэ мөр зохиогч, огноо, шалтгаантай (өгөгдлийн сангийн amend_record)
+       A correction: the original stays; a new row with author, date and reason (the database's amend_record) */
+    amendRecord(recordId, dx, note, reason) {
+      const o = s.records.find((r) => r.id === recordId);
+      if (!o || !can.amend(o) || !dx.trim() || reason.trim().length < 3) return "Онош, засварын шалтгаанаа бичнэ үү.";
+      setS((p) => ({ ...p, records: [...p.records, { ...o, id: uid("r"), dentistId: me.id, dx: dx.trim(), note: note.trim(), status: "signed", date: TODAY, amendsId: o.id, reason: reason.trim() }],
+        audit: [log("Тэмдэглэлд засвар нэмсэн", "medical_records"), ...p.audit] }));
+      say("Засвар нэмэгдлээ. Эх тэмдэглэл өөрчлөгдөөгүй.");
+      return null;
+    },
     /* Ахлах эмч бусдын тэмдэглэлийг хянана, засахгүй / Head dentist reviews, never edits */
     reviewRecord(recordId, note) {
       setS((p) => ({ ...p, reviews: [...p.reviews, { id: uid("rv"), recordId, by: me.id, note, date: TODAY }], audit: [log("Тэмдэглэл хянасан", "record_reviews"), ...p.audit] }));

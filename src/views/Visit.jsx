@@ -10,12 +10,18 @@ function Consults() {
   const { s, me, act, patient } = useApp();
   const [ans, setAns] = useState({});
   const open = s.consults.filter((c) => c.status === "open" && c.from !== me.id);
+  /* Хүссэн үзлэгийн ноорог тэмдэглэл: ахлах эмч уншина, засахгүй / The visit's draft notes, read-only for the head dentist */
+  const draftsOf = (c) => { const v = s.visits.find((x) => x.id === c.visitId); return s.records.filter((r) => r.status === "draft" && r.patientId === c.patientId && r.dentistId === c.from && r.apptId === v?.apptId); };
+  const ids = open.map((c) => c.id).join();
+  useEffect(() => { open.forEach((c) => act.readClinical(c.patientId)); }, [ids]);   // ноорог уншсаныг бүртгэнэ / log the read
   if (!open.length) return null;
   return (
     <div className="panel" style={{ marginBottom: 16 }}><h3>Зөвлөгөө хүссэн</h3>
       <div className="list">{open.map((c) => (
         <div key={c.id} className="item" style={{ alignItems: "flex-start" }}>
           <div className="grow"><b>{patient(c.patientId).name}</b><small>{uname(c.from)}, {c.at}: {c.note}</small>
+            {draftsOf(c).map((r) => <div key={r.id} className="rec" style={{ marginTop: 6, borderLeftColor: COND[r.cond].c }}><b>{recTitle(r)}</b><div>{r.dx}{r.note ? ". " + r.note : ""}</div><small>Ноорог</small></div>)}
+            {draftsOf(c).length === 0 && <div className="hint">Ноорог тэмдэглэл хараахан алга.</div>}
             <div className="flex" style={{ marginTop: 6, flexWrap: "nowrap" }}>
               <input aria-label={"Хариу: " + patient(c.patientId).name} value={ans[c.id] || ""} onChange={(e) => setAns({ ...ans, [c.id]: e.target.value })} placeholder="Зөвлөгөө" />
               <button className="btn sm" disabled={!(ans[c.id] || "").trim()} onClick={() => act.answerHead(c.id, ans[c.id].trim())}>Хариулах</button>

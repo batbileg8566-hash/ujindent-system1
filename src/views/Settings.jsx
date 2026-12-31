@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useApp } from "../context.js";
 import { BRANCHES, ROLES, SERVICES, WD } from "../data.js";
 import { Chip } from "../ui.jsx";
-import { bname, fmt, initials, uname } from "../utils.js";
+import { bname, branchClock, fmt, initials, uname } from "../utils.js";
 
 /* ═══════════ ТОХИРГОО ═══════════ */
 /* Үнийн жагсаалт: удирдлага, ахлах эмч засна, түүх хадгалагдана (7А) / Price list with history */
@@ -30,7 +30,7 @@ function Prices() {
 }
 
 /* Эмчийн хуваарь, баярын өдөр: ахлах эмч засна (3.1) / Dentist schedules and holidays, edited by the head dentist */
-const HOURS = Array.from({ length: 23 }, (_, i) => String(9 + Math.floor(i / 2)).padStart(2, "0") + (i % 2 ? ":30" : ":00"));
+/* Хуваарийн сонголт салбарын ажлын цагийг дагана / Schedule options follow the branch's opening hours */
 function Schedules() {
   const { s, act } = useApp();
   const [hd, setHd] = useState({ date: "", name: "" });
@@ -38,14 +38,14 @@ function Schedules() {
     <div className="panel" style={{ overflow: "hidden" }}>
       <h3 style={{ paddingBottom: 8 }}>Эмчийн хуваарь</h3>
       <table className="tbl"><thead><tr><th>Эмч</th><th>Салбар</th><th>Өдөр</th><th>Цаг</th></tr></thead>
-        <tbody>{s.schedules.map((x) => (
+        <tbody>{s.schedules.map((x) => { const HOURS = branchClock(s.clinicHours, x.branchId); return (
           <tr key={x.dentistId + x.branchId}><td>{uname(x.dentistId)}</td><td>{bname(x.branchId)}</td>
             <td className="keep"><div className="flex" role="group" aria-label={"Ажлын өдөр: " + uname(x.dentistId) + ", " + bname(x.branchId)}>{[1, 2, 3, 4, 5, 6, 0].map((d) => (
               <button key={d} className={"btn sm" + (x.days.includes(d) ? " pri" : "")} aria-pressed={x.days.includes(d)} onClick={() => act.setSchedule(x.dentistId, x.branchId, { days: x.days.includes(d) ? x.days.filter((y) => y !== d) : [...x.days, d] })}>{WD[d]}</button>
             ))}</div></td>
             <td className="keep"><select aria-label={"Эхлэх: " + uname(x.dentistId) + ", " + bname(x.branchId)} value={x.start} onChange={(e) => act.setSchedule(x.dentistId, x.branchId, { start: e.target.value })}>{HOURS.filter((h) => h < x.end).map((h) => <option key={h}>{h}</option>)}</select>
               {" – "}<select aria-label={"Дуусах: " + uname(x.dentistId) + ", " + bname(x.branchId)} value={x.end} onChange={(e) => act.setSchedule(x.dentistId, x.branchId, { end: e.target.value })}>{HOURS.filter((h) => h > x.start).map((h) => <option key={h}>{h}</option>)}</select></td></tr>
-        ))}</tbody></table>
+        ); })}</tbody></table>
       <h3 style={{ padding: "16px 0 8px" }}>Баярын өдөр</h3>
       <div className="list">{s.holidays.map((h) => <div key={h.date} className="item"><div className="grow"><b>{h.date}</b><small>{h.name}</small></div><button className="btn sm ghost" onClick={() => act.delHoliday(h.date)}>Хасах</button></div>)}
         {s.holidays.length === 0 && <div className="empty">Баярын өдөр оруулаагүй.</div>}</div>
@@ -63,19 +63,23 @@ function Schedules() {
 const CLOCK = Array.from({ length: 31 }, (_, i) => String(7 + Math.floor(i / 2)).padStart(2, "0") + (i % 2 ? ":30" : ":00"));
 function ClinicHours() {
   const { s, act } = useApp();
+  const [b, setB] = useState(BRANCHES[0].id);
   return (
     <div className="panel" style={{ overflow: "hidden" }}>
-      <h3 style={{ paddingBottom: 8 }}>Эмнэлгийн ажлын цаг</h3>
+      <div className="flex" style={{ justifyContent: "space-between", paddingBottom: 8 }}>
+        <h3>Эмнэлгийн ажлын цаг</h3>
+        <select aria-label="Ажлын цагийн салбар" value={b} onChange={(e) => setB(e.target.value)}>{BRANCHES.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+      </div>
       <table className="tbl"><thead><tr><th>Гараг</th><th>Нээх</th><th>Хаах</th></tr></thead>
         <tbody>{[1, 2, 3, 4, 5, 6, 0].map((d) => {
-          const [o, c] = s.clinicHours[d];
+          const [o, c] = s.clinicHours[b][d];
           return (
             <tr key={d}><td>{["Ням", "Даваа", "Мягмар", "Лхагва", "Пүрэв", "Баасан", "Бямба"][d]}</td>
-              <td className="keep"><select aria-label={"Нээх цаг: " + WD[d]} value={o} onChange={(e) => act.setClinicHours(d, e.target.value, c)}>{CLOCK.filter((h) => h < c).map((h) => <option key={h}>{h}</option>)}</select></td>
-              <td className="keep"><select aria-label={"Хаах цаг: " + WD[d]} value={c} onChange={(e) => act.setClinicHours(d, o, e.target.value)}>{CLOCK.filter((h) => h > o).map((h) => <option key={h}>{h}</option>)}</select></td></tr>
+              <td className="keep"><select aria-label={"Нээх цаг: " + WD[d]} value={o} onChange={(e) => act.setClinicHours(b, d, e.target.value, c)}>{CLOCK.filter((h) => h < c).map((h) => <option key={h}>{h}</option>)}</select></td>
+              <td className="keep"><select aria-label={"Хаах цаг: " + WD[d]} value={c} onChange={(e) => act.setClinicHours(b, d, o, e.target.value)}>{CLOCK.filter((h) => h > o).map((h) => <option key={h}>{h}</option>)}</select></td></tr>
           );
         })}</tbody></table>
-      <p className="hint" style={{ padding: "8px 0 0" }}>Цаг захиалга, хуваарийн хүснэгт энэ цагийг дагана. Өмнө өгсөн цаг хэвээр үлдэнэ.</p>
+      <p className="hint" style={{ padding: "8px 0 0" }}>Салбар тус бүр өөрийн цагтай. Цаг захиалга, хуваарийн хүснэгт, эмчийн хуваарийн сонголт энэ цагийг дагана. Өмнө өгсөн цаг хэвээр үлдэнэ.</p>
     </div>
   );
 }

@@ -19,6 +19,24 @@ function Review({ id }) {
   );
 }
 
+/* Баталгаажсан тэмдэглэлд засвар: шинэ мөр, шалтгаантай / Correcting a signed note: a new row with a reason */
+function Amend({ r }) {
+  const { act } = useApp();
+  const [open, setOpen] = useState(false);
+  const [f, setF] = useState({ dx: r.dx, note: "", reason: "" }), [err, setErr] = useState("");
+  if (!open) return <button className="btn sm ghost" style={{ marginTop: 6 }} onClick={() => setOpen(true)}>Засвар нэмэх</button>;
+  return (
+    <div style={{ display: "grid", gap: 6, marginTop: 6 }}>
+      <input aria-label="Засварын онош" value={f.dx} onChange={(e) => setF({ ...f, dx: e.target.value })} />
+      <input aria-label="Засварын тэмдэглэл" placeholder="Тэмдэглэл" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
+      <input aria-label="Засварын шалтгаан" placeholder="Шалтгаан (заавал)" value={f.reason} onChange={(e) => { setErr(""); setF({ ...f, reason: e.target.value }); }} />
+      {err && <div className="err" role="alert">{err}</div>}
+      <div className="flex"><button className="btn sm" onClick={() => { const e = act.amendRecord(r.id, f.dx, f.note, f.reason); if (e) setErr(e); else setOpen(false); }}>Засвар хадгалах</button><button className="btn sm ghost" onClick={() => setOpen(false)}>Болих</button></div>
+      <span className="hint">Эх тэмдэглэл өөрчлөгдөхгүй. Засвар таны нэр, өнөөдрийн огноотой шинэ мөрөөр орно.</span>
+    </div>
+  );
+}
+
 /* ═══════════ ӨВЧТӨНИЙ КАРТ ═══════════ */
 export function PatientPage() {
   const { s, me, role, can, act, pid, patient, go, setModal, paidOf, price } = useApp();
@@ -32,6 +50,7 @@ export function PatientPage() {
   const next = s.appts.filter((a) => a.patientId === pid && a.date >= TODAY && a.status === "confirmed").sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
   const recs = s.records.filter((r) => r.patientId === pid && r.status === "signed");
   const plans = s.plans.filter((t) => t.patientId === pid && t.status !== "removed");
+  const consults = s.consults.filter((c) => c.patientId === pid);
   const invs = s.invoices.filter((i) => i.patientId === pid);
   const xr = s.xrays.filter((x) => x.patientId === pid);
   const sms = s.sms.filter((x) => x.patientId === pid);
@@ -52,7 +71,7 @@ export function PatientPage() {
         </div>
         <div className="flex">
           {can.book && <button className="btn pri" onClick={() => setModal({ type: "appt", patientId: pid })}><Icon n="plus" />Цаг өгөх</button>}
-          {clinical && <button className="btn" onClick={() => setModal({ type: "xray", patientId: pid })}>Рентген захиалах</button>}
+          {can.orderXray(pid) && <button className="btn" onClick={() => setModal({ type: "xray", patientId: pid })}>Рентген захиалах</button>}
         </div>
       </div>
       <div className="tabs" role="tablist">{tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>)}</div>
@@ -88,15 +107,25 @@ export function PatientPage() {
               <div style={{ display: "grid", gap: 10, marginTop: 10 }}>
                 {recs.length === 0 && <p className="hint">Тэмдэглэл алга.</p>}
                 {[...recs].reverse().map((r) => <div className="rec" key={r.id} style={{ borderLeftColor: COND[r.cond].c }}><b>{recTitle(r)}</b><div>{r.dx}{r.note ? ". " + r.note : ""}</div><small>{nice(r.date)}, {uname(r.dentistId)}, {bname(r.branchId)}</small>
+                  {r.amendsId && <div className="hint">Засвар, шалтгаан: {r.reason}</div>}
+                  {recs.some((x) => x.amendsId === r.id) && <div className="hint">Энэ тэмдэглэлд засвар орсон. Эх нь хэвээр.</div>}
                   {s.reviews.filter((v) => v.recordId === r.id).map((v) => <div key={v.id} className="hint">Хяналт, {uname(v.by)}: {v.note}</div>)}
-                  {can.review && r.dentistId !== me.id && <Review id={r.id} />}</div>)}
+                  {can.review && r.dentistId !== me.id && <Review id={r.id} />}
+                  {can.amend(r) && <Amend r={r} />}</div>)}
               </div>
             </div>
+            {/* Ахлах эмчийн зөвлөгөө, баталгаажсаны дараа ирсэн хариу ч энд / Head dentist consults, including replies that came after signing */}
+            {consults.length > 0 && <div className="panel pad"><b>Ахлах эмчийн зөвлөгөө</b>
+              <div style={{ display: "grid", gap: 8, marginTop: 10 }}>{consults.map((c) => (
+                <div key={c.id} className="rec"><b>{uname(c.from)}: {c.note}</b><div>{c.status === "open" ? "Хариу хүлээж байна" : `${uname(c.by)}: ${c.answer}`}</div>
+                  <small>{s.visits.find((v) => v.id === c.visitId)?.status === "signed" ? "Үзлэг баталгаажсан. Хариу эх тэмдэглэлийг өөрчлөхгүй." : "Үзлэг нээлттэй."}</small></div>
+              ))}</div>
+            </div>}
           </div>
           <div className="panel"><h3>Эмчилгээний төлөвлөгөө</h3>
             <div className="list" style={{ marginTop: 8 }}>
               {plans.length === 0 && <div className="empty">Төлөвлөсөн эмчилгээ алга. Үзлэгийн үед "Дараа хийх" гэж нэмнэ.</div>}
-              {plans.map((t) => <div className="item" key={t.id}><div className="grow"><b>{svc(t.serviceId).name}</b><small>Шүд {t.tooth}, {fmt(price(t.serviceId))}</small></div>{t.status === "done" ? <Chip tone="ok" dot>Хийсэн</Chip> : <><Chip tone="gold" dot>Төлөвлөсөн</Chip><button className="btn sm ghost warn" onClick={() => act.delPlan(t.id)}>Хасах</button></>}</div>)}
+              {plans.map((t) => <div className="item" key={t.id}><div className="grow"><b>{svc(t.serviceId).name}</b><small>Шүд {t.tooth}, {fmt(price(t.serviceId))}</small></div>{t.status === "done" ? <Chip tone="ok" dot>Хийсэн</Chip> : <><Chip tone="gold" dot>Төлөвлөсөн</Chip>{can.plan(pid) && <button className="btn sm ghost warn" onClick={() => act.delPlan(t.id)}>Хасах</button>}</>}</div>)}
               {plans.some((t) => t.status === "planned") && <div className="item"><div className="grow"><b>Үлдсэн төсөв</b></div><b className="serif" style={{ fontWeight: 400, fontSize: 18 }}>{fmt(plans.filter((t) => t.status === "planned").reduce((a, t) => a + price(t.serviceId), 0))}</b></div>}
             </div>
           </div>

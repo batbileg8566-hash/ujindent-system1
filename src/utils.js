@@ -25,7 +25,18 @@ export const uid = (p) => p + Math.random().toString(36).slice(2, 8);
 export const ROW = 46;
 /* Тухайн өдрийн ажлын цагийн 30 минутын нүднүүд / 30-minute slots inside a day's opening hours */
 export const slotsFor = ([o, c]) => Array.from({ length: (toMin(c) - toMin(o)) / 30 }, (_, i) => fromMin(toMin(o) + i * 30));
-export const hoursOf = (clinicHours, date) => clinicHours[new Date(date + "T00:00:00").getDay()];
+/* Салбарын тухайн өдрийн цаг. Бүх салбар бол хамгийн эрт нээх, хамгийн орой хаах / A branch's hours that day; for all branches, the widest span */
+export const hoursOf = (clinicHours, branchId, date) => {
+  const wd = new Date(date + "T00:00:00").getDay();
+  const list = (branchId === "all" ? Object.keys(clinicHours) : [branchId]).map((b) => clinicHours[b]?.[wd]).filter(Boolean);
+  return [list.map((h) => h[0]).sort()[0], list.map((h) => h[1]).sort().at(-1)];
+};
+/* Салбарын бүх гарагийн хамгийн өргөн цаг, 30 минутаар / A branch's widest hours over the week, every 30 minutes */
+export const branchClock = (clinicHours, branchId) => {
+  const h = Object.values(clinicHours[branchId] || {});
+  const o = toMin(h.map((x) => x[0]).sort()[0]), c = toMin(h.map((x) => x[1]).sort().at(-1));
+  return Array.from({ length: (c - o) / 30 + 1 }, (_, i) => fromMin(o + i * 30));
+};
 
 /* Нэхэмжлэхийн мөр бүр тухайн үеийн үнийг хадгална / Each invoice line keeps the price at that time */
 export const invTotal = (inv) => inv.items.reduce((t, x) => t + x.price, 0);
