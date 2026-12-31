@@ -331,6 +331,17 @@ describe("серверийн хамгаалалт / server guards", () => {
     expect((await edit(U.reception1, P.p1, "99000027")).rows.length).toBe(0);
     expect(await phone(P.p1)).toBe("99000021");
   });
+  it("салбаргүй ресепшн юу ч засахгүй; салбараас гарсан эмч тэнд эмчилсэн өвчтөнийг засахгүй, уншина / a branchless receptionist edits nothing; a dentist who left a branch can't edit its patients but still reads", async () => {
+    const edit = (uid, p, ph) => as(db, uid, `update patients set phone = $2 where id = $1 returning id`, [p, ph]);
+    const np = (await as(db, U.reception2, `insert into patients (full_name, phone) values ('Ж. Шинэ-2', '99000050') returning id`)).rows[0].id;
+    await db.exec(`delete from staff_branches where profile_id = '${U.reception2}'`);
+    expect((await edit(U.reception2, np, "99000051")).rows.length).toBe(0);
+    expect((await edit(U.reception1, np, "99000052")).rows.length).toBe(1);   // салбартай ресепшн хэвээр / a receptionist with a branch still can
+    expect((await edit(U.dentistA, P.p1, "99000053")).rows.length).toBe(1);
+    await db.exec(`delete from staff_branches where profile_id = '${U.dentistA}' and branch_id = '${B.b1}'`);
+    expect((await edit(U.dentistA, P.p1, "99000054")).rows.length).toBe(0);
+    expect((await as(db, U.dentistA, `select count(*)::int n from read_medical_records($1)`, [P.p1])).rows[0].n).toBeGreaterThan(0);
+  });
   it("эмчилж буй эмчийн харшлын засвар хадгалагдаж, аудитад өвчтөний ID-тай / the treating dentist's allergy edit persists, audited with the patient ID", async () => {
     expect((await as(db, U.dentistA, `select save_patient_clinical($1, '{Латекс}', '{}', null, null, 'синтетик')`, [P.p1])).error).toBeUndefined();
     const back = (await as(db, U.dentistA, `select allergies, updated_by from read_patient_clinical($1)`, [P.p1])).rows[0];

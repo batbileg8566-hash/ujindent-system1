@@ -19,13 +19,27 @@ language sql stable security definer set search_path = public as $$
       or exists (select 1 from visits v where v.patient_id = p and v.dentist_id = auth.uid())
 $$;
 
--- Өвчтөн миний салбарт хамаарах эсэх: тэнд цаг, үзлэгтэй, эсвэл шинэ бүртгэл (цаг, үзлэггүй)
--- Does the patient belong to my branches: an appointment or visit there, or a new record with neither
+-- Өвчтөн миний салбарт хамаарах эсэх: тэнд цаг, үзлэгтэй, эсвэл шинэ бүртгэл (цаг, үзлэггүй).
+-- Салбаргүй хэрэглэгчид хэзээ ч үнэн биш (эзэмшигч, 2026-12-31).
+-- Does the patient belong to my branches: an appointment or visit there, or a new record with neither.
+-- Never true for a user with no branch.
 create function in_my_branches(p uuid) returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from appointments a where a.patient_id = p and a.branch_id in (select my_branches()))
-      or exists (select 1 from visits v where v.patient_id = p and v.branch_id in (select my_branches()))
-      or not (exists (select 1 from appointments a where a.patient_id = p) or exists (select 1 from visits v where v.patient_id = p))
+  select exists (select 1 from my_branches())
+     and (exists (select 1 from appointments a where a.patient_id = p and a.branch_id in (select my_branches()))
+       or exists (select 1 from visits v where v.patient_id = p and v.branch_id in (select my_branches()))
+       or not (exists (select 1 from appointments a where a.patient_id = p) or exists (select 1 from visits v where v.patient_id = p)))
+$$;
+
+-- Эмч одоо ажилладаг салбартаа энэ өвчтөнийг эмчилдэг эсэх: холбоо барих мэдээлэл засахад (эзэмшигч, 2026-12-31).
+-- Салбараас гарвал тэнд эмчилсэн өвчтөний мэдээллийг засахгүй; унших эрх (treats) өөрчлөгдөхгүй.
+-- Does the dentist treat this patient at a branch they still work at: for contact edits.
+-- Leaving a branch ends edits for patients treated there; read access (treats) is unchanged.
+create function treats_here(p uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from appointments a where a.patient_id = p and a.dentist_id = auth.uid() and a.status <> 'cancelled'
+                 and a.branch_id in (select my_branches()))
+      or exists (select 1 from visits v where v.patient_id = p and v.dentist_id = auth.uid() and v.branch_id in (select my_branches()))
 $$;
 
 create function local_time(t timestamptz) returns timestamp

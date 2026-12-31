@@ -16,7 +16,7 @@ revoke all on all functions in schema public from anon, authenticated, public;
 grant usage on schema public to authenticated;
 grant select, insert, update on all tables in schema public to authenticated;   -- DELETE хэнд ч үгүй / no deletes
 grant usage on sequence patient_no_seq to authenticated;
-grant execute on function my_role(), my_branches(), treats(uuid), in_my_branches(uuid), local_time(timestamptz), can_read_clinical(uuid),
+grant execute on function my_role(), my_branches(), treats(uuid), treats_here(uuid), in_my_branches(uuid), local_time(timestamptz), can_read_clinical(uuid),
   sign_visit(uuid, jsonb), amend_record(uuid, text, text, text), save_patient_clinical(uuid, text[], text[], text, boolean, text),
   read_patient_clinical(uuid), read_medical_records(uuid), read_xrays(uuid), radiology_worklist(), audit_events(timestamptz)
   to authenticated;
@@ -55,7 +55,7 @@ create policy patients_insert on patients for insert to authenticated
 -- The manager gets in only to merge or deactivate; patients_guard blocks every other column.
 create policy patients_update on patients for update to authenticated
   using (has_role('manager') or (has_role('receptionist') and in_my_branches(id))
-         or (has_role('dentist', 'head_dentist') and treats(id)));
+         or (has_role('dentist', 'head_dentist') and treats_here(id)));
 
 -- Харшил: зөвхөн read_patient_clinical()-ээр уншиж, save_patient_clinical()-ээр бичнэ. Шууд хандах бодлого байхгүй.
 -- Allergies: read only through read_patient_clinical(), written only through save_patient_clinical(). No direct policies.
