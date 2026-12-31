@@ -81,6 +81,9 @@ async function seed(db) {
     insert into medical_records (id, visit_id, patient_id, dentist_id, branch_id, tooth, diagnosis, status, signed_at)
       values ('60000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000001', '${P.p1}', '${U.dentistA}', '${B.b1}', '26', 'K04.0 Пульпит', 'signed', now());
     insert into xray_images (patient_id, branch_id, modality, ordered_by) values ('${P.p1}', '${B.b1}', 'PX', '${U.dentistA}');
+    -- Үзлэггүй цаг: цуцлах, сэргээх тестэд / An appointment with no visit, for cancel and reactivate tests
+    insert into appointments (id, branch_id, patient_id, dentist_id, starts_at, ends_at)
+      values ('40000000-0000-0000-0000-000000000003', '${B.b1}', '${P.p3}', '${U.dentistB}', '${at("10:00")}', '${at("10:30")}');
     -- Б салбарын цаг / An appointment at branch 2
     insert into appointments (branch_id, patient_id, dentist_id, starts_at, ends_at)
       values ('${B.b2}', '${P.p2}', '${U.dentistA}', '${at("15:00")}', '${at("15:30")}');
