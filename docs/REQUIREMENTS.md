@@ -59,7 +59,7 @@
 | Нэхэмжлэх, төлбөр / Invoices, payments | ○ | ◐ | ◐ | ◐ | ◐ | ○ | Удирдлага уншина, буцаалт хийнэ. Эмч өөрийн үүсгэснийг. Ресепшн харьяа салбар / Manager reads and refunds. Dentist own. Receptionist own branch |
 | Вэб хүсэлт / Web requests | ○ | ◐ | ○ | ○ | ◐ | ○ | Ресепшн харьяа салбар / Receptionist own branch |
 | Тариф / Price list | ○ | ● | ◐ | ● | ◐ | ○ | Эмч, ресепшн уншина / Dentist and receptionist read |
-| Аудит / Audit log | ◐ | ◐ | ○ | ○ | ○ | ○ | Зөвхөн унших, хэн ч засахгүй / Read-only, nobody edits |
+| Аудит / Audit log | ◐ | ◐ | ○ | ○ | ○ | ○ | Зөвхөн унших, хэн ч засахгүй. Админ зөвхөн хэн, юу, хэзээ (эмнэлзүйн агуулгагүй), удирдлага бүрэн / Read-only, nobody edits. The admin sees who, what and when without clinical content; the manager sees everything |
 
 ### 3.1 Үйлдлийн эрх / Actions
 
@@ -110,9 +110,27 @@
 | `invoices`, `invoice_items` | Нийт дүн, төлсөн дүн, төлөв (unpaid → partial → paid, cancelled), ebarimt_status. visit_id. Нэг үзлэгт нэг нэхэмжлэх (unique). Мөр бүр тухайн үеийн үнийг хадгална / One invoice per visit (unique); each line keeps the price at that time | Must |
 | `payments` | И-Баримт төлбөр бүрт (6Б) / e-receipt per payment; method (qpay/cash/pos), amount > 0, status (pending/confirmed/failed/expired/refunded), provider_ref (unique), idempotency_key (unique) | Must |
 | `sms_log` | Илгээсэн SMS бүр / Every SMS sent | Should |
-| `audit_log` | Хэн, хэзээ, юу, хуучин/шинэ утга. UPDATE, DELETE хориотой / Who, when, what, old and new value. No UPDATE or DELETE | Must |
+| `audit_log` | Хэн, хэзээ, юу, мөрийн бүрэн түлхүүр (row_key), хуучин/шинэ утга. UPDATE, DELETE хориотой / Who, when, what, the row's full key (row_key), old and new value. No UPDATE or DELETE | Must |
 
 ## 5. Бизнесийн дүрэм / Business rules
+
+### 5.0 Серверийн хамгаалалт / Server guards (2026-12-31)
+
+Дэлгэц юу ч илгээсэн өгөгдлийн сан өөрөө шалгана. / The database checks these whatever a screen sends.
+
+| Дүрэм / Rule | Тайлбар / Detail |
+|---|---|
+| Идэвхтэй эрх / Active role | Бүх функц (sign_visit, amend_record, save_patient_clinical) идэвхтэй эмч, эрх, эзэмшлийг шалгана / Every function checks an active dentist, role and ownership |
+| Төлбөр / Payments | Ажилтан төлбөрийн төлөв, баталгаажсан цаг, И-Баримтыг тогтоохгүй; онлайн төлбөрийг зөвхөн төлбөрийн үйлчилгээ баталгаажуулна; буцаалт удирдлага / Staff never set a payment's status, confirmation time or e-receipt; only the payment service confirms online payments; refunds are the manager's |
+| Цагийн төлөв / Appointment status | confirmed → arrived/completed/cancelled/no_show; цуцалсныг сэргээхэд ажлын цаг, баяр, хуваарь, давхцлыг дахин шалгана; дууссан цаг өөрчлөгдөхгүй, зөвхөн үзлэг баталгаажуулахад дуусна; өнгөрсөн цаг авахгүй / reactivating re-checks hours, holidays, schedule and overlaps; completed is final and set only by signing; no bookings in the past |
+| Үзлэгийн холбоос / Visit links | Үзлэг, цаг, салбар, эмч, өвчтөн таарна, өөрчлөгдөхгүй / Visit, appointment, branch, dentist and patient agree and never change |
+| Баталгаажуулалт / Signing | Үзлэг, тэмдэглэлийг шууд баталгаажсан төлөвтэй үүсгэхгүй; зөвхөн sign_visit / No visit or record is created or set as signed directly; only sign_visit |
+| Засвар / Correction | amend_record: эх тэмдэглэл хэвээр, шинэ мөрөнд зохиогч, серверийн цаг, заавал шалтгаан; зохиогч эсвэл ахлах эмч / the original stays; the new row has its author, server time and a required reason; by the author or the head dentist |
+| Хяналт / Review | Хяналтын тэмдэглэлийн цаг, зохиогчийг сервер тогтооно, өөрчлөгдөхгүй / The server sets a review remark's time and author; remarks never change |
+| Рентген / X-ray | Захиалгын өвчтөн, салбар, үзлэг, шүд, төрөл өөрчлөгдөхгүй; рентгенч зөвхөн зураг авна (ordered → captured → reported) / An order's patient, branch, visit, tooth and type never change; the radiologist only captures |
+| Харшил бичих / Writing allergies | save_patient_clinical: эмчилж буй эмч, ахлах эмч, аудиттай / the treating dentist or the head dentist, audited |
+| Өвчтөний мэдээлэл / Patient details | Энгийн эмч зөвхөн эмчилж буй өвчтөнөө засна / A dentist edits only patients they treat |
+| Шүдний код / Tooth codes | FDI: байнгын 11–48, сүүн 51–85 / FDI: permanent 11–48, primary 51–85 |
 
 ### 5.1 Цаг / Scheduling
 1. Нэг эмч нэг цагт хоёр өвчтөнтэй байж болохгүй, **салбар дамнасан ч мөн адил**. Өгөгдлийн сангийн хязгаарлалтаар хамгаална. / A dentist can't have two overlapping appointments, even across branches. Enforced by a database constraint.

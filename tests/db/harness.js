@@ -20,8 +20,14 @@ export const U = {
 export const B = { b1: "10000000-0000-0000-0000-000000000001", b2: "10000000-0000-0000-0000-000000000002" };
 export const P = { p1: "20000000-0000-0000-0000-000000000001", p2: "20000000-0000-0000-0000-000000000002", p3: "20000000-0000-0000-0000-000000000003" };
 export const S = { exam: "30000000-0000-0000-0000-000000000001", filling: "30000000-0000-0000-0000-000000000002" };
-// 2027-01-04 бол Даваа гараг / is a Monday. Цаг Улаанбаатарын / times in Ulaanbaatar (+08)
-export const at = (hhmm, day = "2027-01-04") => `${day} ${hhmm}:00+08`;
+/* Тест үргэлж ирээдүйд ажиллана: 7-оос 13 хоногийн дараах Даваа гараг (өнгөрсөн цаг хориотой).
+   Tests always run in the future: a Monday 7 to 13 days ahead (past bookings are refused). Times are Ulaanbaatar (+08). */
+const ubToday = new Date(Date.now() + 8 * 3600e3);
+const mon = new Date(Date.UTC(ubToday.getUTCFullYear(), ubToday.getUTCMonth(), ubToday.getUTCDate()));
+mon.setUTCDate(mon.getUTCDate() + 7 + ((8 - mon.getUTCDay()) % 7));
+const plus = (n) => new Date(mon.getTime() + n * 864e5).toISOString().slice(0, 10);
+export const D = { mon: plus(0), sun: plus(-1), holiday: plus(3) };   // баяр: пүрэв / holiday: Thursday
+export const at = (hhmm, day = D.mon) => `${day} ${hhmm}:00+08`;
 
 export async function makeDb() {
   const db = new PGlite({ extensions: { btree_gist } });
@@ -59,7 +65,7 @@ async function seed(db) {
       await db.exec(`insert into dentist_schedules (dentist_id, branch_id, weekday, start_time, end_time) values ('${d}', '${b}', ${w}, '09:00', '20:00');`);
   }
   await db.exec(`
-    insert into holidays (day, name) values ('2027-01-01', 'Шинэ жил');
+    insert into holidays (day, name) values ('${D.holiday}', 'Баяр');
     insert into patients (id, full_name, date_of_birth, phone) values
       ('${P.p1}', 'Ж. Өвчтөн-1', '1989-04-12', '99000001'),
       ('${P.p2}', 'Ж. Өвчтөн-2', '1996-11-03', '99000002'),

@@ -17,7 +17,8 @@ grant usage on schema public to authenticated;
 grant select, insert, update on all tables in schema public to authenticated;   -- DELETE хэнд ч үгүй / no deletes
 grant usage on sequence patient_no_seq to authenticated;
 grant execute on function my_role(), my_branches(), treats(uuid), local_time(timestamptz), can_read_clinical(uuid),
-  sign_visit(uuid, jsonb), read_patient_clinical(uuid), read_medical_records(uuid), read_xrays(uuid), radiology_worklist()
+  sign_visit(uuid, jsonb), amend_record(uuid, text, text, text), save_patient_clinical(uuid, text[], text[], text, boolean, text),
+  read_patient_clinical(uuid), read_medical_records(uuid), read_xrays(uuid), radiology_worklist(), audit_events(timestamptz)
   to authenticated;
 -- Trigger функцүүд эзэмшигчийн эрхээр ажиллана / Trigger functions run as their owner
 revoke update, insert on audit_log from authenticated;
@@ -48,15 +49,13 @@ create policy patients_read on patients for select to authenticated
   using (has_role('manager', 'head_dentist', 'dentist', 'receptionist'));
 create policy patients_insert on patients for insert to authenticated
   with check (has_role('manager', 'head_dentist', 'dentist', 'receptionist'));
+-- Энгийн эмч зөвхөн өөрийн эмчилж буй өвчтөний мэдээллийг засна
+-- A dentist edits only patients they treat
 create policy patients_update on patients for update to authenticated
-  using (has_role('manager', 'head_dentist', 'dentist', 'receptionist'));
+  using (has_role('manager', 'head_dentist', 'receptionist') or (has_role('dentist') and treats(id)));
 
--- Харшил: зөвхөн read_patient_clinical()-ээр уншина. Бичих: эмчилж буй эмч, ахлах эмч.
--- Allergies: read only through read_patient_clinical(). Written by the treating dentist or the head dentist.
-create policy clinical_insert on patient_clinical for insert to authenticated
-  with check (has_role('head_dentist') or (has_role('dentist') and treats(patient_id)));
-create policy clinical_update on patient_clinical for update to authenticated
-  using (has_role('head_dentist') or (has_role('dentist') and treats(patient_id)));
+-- Харшил: зөвхөн read_patient_clinical()-ээр уншиж, save_patient_clinical()-ээр бичнэ. Шууд хандах бодлого байхгүй.
+-- Allergies: read only through read_patient_clinical(), written only through save_patient_clinical(). No direct policies.
 
 create policy recall_read on patient_recall for select to authenticated
   using (has_role('manager', 'head_dentist', 'dentist', 'receptionist'));
@@ -121,16 +120,16 @@ create policy visits_insert on visits for insert to authenticated with check (
 -- Өөрийн ноорогийг л шууд харж засна. Бусад уншилт read_medical_records()-ээр.
 -- Only own drafts are visible directly for editing. Everything else goes through read_medical_records().
 create policy records_own_drafts on medical_records for select to authenticated using (
-  dentist_id = auth.uid() and status = 'draft');
+  has_role('dentist', 'head_dentist') and dentist_id = auth.uid() and status = 'draft');
 create policy records_insert on medical_records for insert to authenticated with check (
   has_role('dentist', 'head_dentist') and dentist_id = auth.uid()
   and exists (select 1 from visits v where v.id = visit_id and v.dentist_id = auth.uid()));
 create policy records_update on medical_records for update to authenticated using (
-  dentist_id = auth.uid() and status = 'draft');
+  has_role('dentist', 'head_dentist') and dentist_id = auth.uid() and status = 'draft');
 
 create function is_record_author(rec uuid) returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from medical_records where id = rec and dentist_id = auth.uid())
+  select my_role() is not null and exists (select 1 from medical_records where id = rec and dentist_id = auth.uid())
 $$;
 grant execute on function is_record_author(uuid) to authenticated;
 create policy reviews_read on record_reviews for select to authenticated using (
@@ -168,4 +167,6 @@ create policy payments_refund on payments for update to authenticated using (has
 
 -- ───────────── SMS, аудит / SMS, audit ─────────────
 create policy sms_read on sms_log for select to authenticated using (has_role('manager', 'receptionist'));
-create policy audit_read on audit_log for select to authenticated using (has_role('sysadmin', 'manager'));
+-- Админ эмнэлзүйн дэлгэрэнгүйг харахгүй: зөвхөн audit_events()-ээр мета мэдээлэл
+-- The admin never sees clinical detail: only metadata through audit_events()
+create policy audit_read on audit_log for select to authenticated using (has_role('manager'));
