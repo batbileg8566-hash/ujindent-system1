@@ -80,8 +80,9 @@ export function App() {
     staff: role === "sysadmin",
     review: role === "head_dentist",
     /* Цаг зөөх, цуцлах: ресепшн салбартаа, эмч өөрийн, ахлах эмч бүгд, цуцлалтыг удирдлага ч хийнэ (3.1) */
-    move: (a) => (role === "receptionist" && myBranches.includes(a.branchId)) || role === "head_dentist" || (role === "dentist" && a.dentistId === me.id),
-    cancel: (a) => role === "manager" || role === "head_dentist" || (role === "receptionist" && myBranches.includes(a.branchId)) || (role === "dentist" && a.dentistId === me.id),
+    /* Үзлэг эхэлсэн цагийг зөөх, цуцлахгүй (өгөгдлийн сантай адил) / Once its visit starts, an appointment isn't moved or cancelled, as in the database */
+    move: (a) => !s.visits.some((v) => v.apptId === a.id) && ((role === "receptionist" && myBranches.includes(a.branchId)) || role === "head_dentist" || (role === "dentist" && a.dentistId === me.id)),
+    cancel: (a) => !s.visits.some((v) => v.apptId === a.id) && (role === "manager" || role === "head_dentist" || (role === "receptionist" && myBranches.includes(a.branchId)) || (role === "dentist" && a.dentistId === me.id)),
   };
   /* Одоогийн үнэ: түүхийн хамгийн сүүлийн мөр / Current price: the latest row in the history */
   const price = (serviceId) => s.prices.filter((x) => x.serviceId === serviceId).reduce((a, b) => (b.from >= a.from ? b : a)).price;

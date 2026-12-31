@@ -182,3 +182,19 @@ describe("идэвхгүй эмч / inactive dentists", () => {
     expect(screen.queryByRole("button", { name: "А. Эмч, 15:00 цаг нэмэх" })).toBeNull();
   });
 });
+
+describe("үзлэг эхэлсэн цаг / an appointment with a started visit", () => {
+  it("үзлэг эхэлсний дараа цагийг цуцлах товч алга / no cancel button once the visit has started", () => {
+    renderApp();
+    loginAs(USERS.receptionist);
+    openPatient("Ж. Өвчтөн-6");
+    expect(screen.getByRole("button", { name: "Цаг цуцлах" })).toBeTruthy();
+    loginAs(USERS.dentistA);
+    goTo("Үзлэг");
+    const row = screen.getByText("Ж. Өвчтөн-6").closest(".item");
+    fireEvent.click(within(row).getByRole("button", { name: "Үзлэг эхлүүлэх" }));
+    loginAs(USERS.receptionist);
+    openPatient("Ж. Өвчтөн-6");
+    expect(screen.queryByRole("button", { name: "Цаг цуцлах" })).toBeNull();
+  });
+});
