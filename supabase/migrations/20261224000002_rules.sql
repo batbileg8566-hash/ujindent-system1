@@ -131,6 +131,13 @@ begin
        and not exists (select 1 from visits where appointment_id = new.id and status = 'signed') then
       raise exception 'an appointment is completed only by signing its visit';
     end if;
+    -- Үзлэг эхэлсэн цагийг зөөх, өөр эмч, салбарт шилжүүлэх, цуцлахгүй: үзлэг, цаг үргэлж таарна
+    -- Once its visit has started, an appointment can't be moved, reassigned or cancelled, so visit and appointment always agree
+    if exists (select 1 from visits where appointment_id = new.id)
+       and (new.dentist_id <> old.dentist_id or new.branch_id <> old.branch_id or new.starts_at <> old.starts_at
+            or new.ends_at <> old.ends_at or new.status in ('cancelled', 'no_show')) then
+      raise exception 'the visit has started; this appointment can''t be moved, reassigned or cancelled';
+    end if;
     -- Цуцалсан цагийг сэргээвэл бүх дүрмийг дахин шалгана / Reactivating re-checks every rule
     reactivated := old.status in ('cancelled', 'no_show') and new.status not in ('cancelled', 'no_show');
   end if;
@@ -469,7 +476,7 @@ begin
   if (to_jsonb(new) - 'status') <> (to_jsonb(old) - 'status') then
     raise exception 'payment details are set by the server';
   end if;
-  if new.status <> old.status and not (old.status = 'confirmed' and new.status = 'refunded' and my_role() = 'manager') then
+  if new.status <> old.status and not coalesce(old.status = 'confirmed' and new.status = 'refunded' and my_role() = 'manager', false) then
     raise exception 'online payments are confirmed by the payment service; only a manager refunds';
   end if;
   return new;
@@ -525,9 +532,10 @@ end $$;
 create function read_patient_clinical(p uuid) returns setof patient_clinical
 language plpgsql security definer set search_path = public as $$
 begin
-  if not (can_read_clinical(p)
+  -- NULL эрх (идэвхгүй) нь татгалзал болно / A null role (inactive) counts as refused
+  if not coalesce(can_read_clinical(p)
           or (my_role() = 'radiologist' and exists (select 1 from xray_images x where x.patient_id = p
-              and (x.assigned_to = auth.uid() or (x.status = 'ordered' and x.branch_id in (select my_branches())))))) then
+              and (x.assigned_to = auth.uid() or (x.status = 'ordered' and x.branch_id in (select my_branches()))))), false) then
     raise exception 'not allowed' using errcode = '42501';
   end if;
   perform audit_read('patient_clinical', p);

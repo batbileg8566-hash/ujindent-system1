@@ -11,6 +11,7 @@ afterEach(() => db.exec("rollback"));
 const APPT1 = "40000000-0000-0000-0000-000000000001";
 const VISIT1 = "50000000-0000-0000-0000-000000000001";
 const REC1 = "60000000-0000-0000-0000-000000000001";
+const APPT3 = "40000000-0000-0000-0000-000000000003";   // үзлэггүй / no visit
 const book = (uid, { patient = P.p2, dentist = U.dentistB, branch = B.b1, from, to, status = "confirmed" }) =>
   as(db, uid, `insert into appointments (branch_id, patient_id, dentist_id, starts_at, ends_at, status) values ($1,$2,$3,$4,$5,$6) returning id`,
     [branch, patient, dentist, from, to, status]);
@@ -33,8 +34,8 @@ describe("цаг / scheduling", () => {
     expect(r.error?.code).toBe("23P01");
   });
   it("цуцалсан цаг давхцалд тооцогдохгүй / cancelled appointments don't block", async () => {
-    await db.exec(`update appointments set status = 'cancelled' where id = '${APPT1}'`);
-    const r = await book(U.reception1, { dentist: U.dentistA, patient: P.p2, from: at("10:00"), to: at("10:30") });
+    await db.exec(`update appointments set status = 'cancelled' where id = '${APPT3}'`);
+    const r = await book(U.reception1, { dentist: U.dentistB, patient: P.p2, from: at("10:00"), to: at("10:30") });
     expect(r.error).toBeUndefined();
   });
   it("ажлын цаг: Да–Ба 9–18, Бя–Ня 10–17 / opening hours: Mon–Fri 9–18, Sat–Sun 10–17", async () => {
@@ -65,8 +66,8 @@ describe("цаг / scheduling", () => {
     expect(r.error?.code).toBe("42501");
   });
   it("удирдлага зөвхөн цуцална / manager can only cancel", async () => {
-    expect((await as(db, U.manager, `update appointments set starts_at = starts_at + interval '30 min', ends_at = ends_at + interval '30 min' where id = $1`, [APPT1])).error).toBeTruthy();
-    expect((await as(db, U.manager, `update appointments set status = 'cancelled' where id = $1`, [APPT1])).error).toBeUndefined();
+    expect((await as(db, U.manager, `update appointments set starts_at = starts_at + interval '30 min', ends_at = ends_at + interval '30 min' where id = $1`, [APPT3])).error).toBeTruthy();
+    expect((await as(db, U.manager, `update appointments set status = 'cancelled' where id = $1`, [APPT3])).error).toBeUndefined();
   });
 });
 
@@ -325,12 +326,12 @@ describe("серверийн хамгаалалт / server guards", () => {
     expect(a).toEqual([{ row_id: B.b1, row_key: { branch_id: B.b1, weekday: 1 } }]);
   });
   it("цуцалсан цагийг сэргээхэд ажлын цагийг дахин шалгана / reactivating a cancelled slot re-checks opening hours", async () => {
-    await as(db, U.reception1, `update appointments set status = 'cancelled' where id = $1`, [APPT1]);
+    await as(db, U.reception1, `update appointments set status = 'cancelled' where id = $1`, [APPT3]);
     await db.exec(`update clinic_hours set opens = '11:00' where branch_id = '${B.b1}' and weekday = 1`);
-    expect(msg(await as(db, U.reception1, `update appointments set status = 'confirmed' where id = $1`, [APPT1]))).toMatch(/opening hours/);
+    expect(msg(await as(db, U.reception1, `update appointments set status = 'confirmed' where id = $1`, [APPT3]))).toMatch(/opening hours/);
     await db.exec(`insert into holidays (day, name) values ('${D.mon}', 'Нэмэлт')`);
     await db.exec(`update clinic_hours set opens = '09:00' where branch_id = '${B.b1}' and weekday = 1`);
-    expect(msg(await as(db, U.reception1, `update appointments set status = 'confirmed' where id = $1`, [APPT1]))).toMatch(/holiday/);
+    expect(msg(await as(db, U.reception1, `update appointments set status = 'confirmed' where id = $1`, [APPT3]))).toMatch(/holiday/);
   });
   it("батлагдсан цаг хуваарь багассан ч ирсэн төлөвт шилжинэ; дууссан цаг өөрчлөгдөхгүй / a confirmed slot still checks in after narrowing; completed is final", async () => {
     await db.exec(`update clinic_hours set opens = '11:00' where branch_id = '${B.b1}' and weekday = 1`);
@@ -380,6 +381,23 @@ describe("серверийн хамгаалалт / server guards", () => {
     const r = await as(db, U.head, `insert into record_reviews (record_id, remark, created_at, reviewer_id) values ($1, 'Зөв', '2020-01-01', $2)
       returning reviewer_id, extract(year from created_at)::int y`, [REC1, U.dentistB]);
     expect(r.rows[0]).toEqual({ reviewer_id: U.head, y: year });
+  });
+  it("идэвхгүй болсон рентгенч хуваарилагдсан өвчтөний мэдээлэл уншихгүй / a deactivated radiologist can't read an assigned patient's data", async () => {
+    await db.exec(`update xray_images set assigned_to = '${U.radiologist}' where patient_id = '${P.p1}'`);
+    expect((await as(db, U.radiologist, `select allergies from read_patient_clinical($1)`, [P.p1])).error).toBeUndefined();
+    await db.exec(`update profiles set is_active = false where id = '${U.radiologist}'`);
+    const r = await as(db, U.radiologist, `select allergies from read_patient_clinical($1)`, [P.p1]);
+    expect(r.error?.code).toBe("42501");
+  });
+  it("үзлэг эхэлсэн цагийг өөр эмч, цаг руу шилжүүлэх, цуцлахгүй / once its visit starts, an appointment can't be reassigned, moved or cancelled", async () => {
+    for (const set of [`dentist_id = '${U.dentistB}'`, `starts_at = starts_at + interval '30 min', ends_at = ends_at + interval '30 min'`, `status = 'cancelled'`, `status = 'no_show'`]) {
+      expect(msg(await as(db, U.reception1, `update appointments set ${set} where id = $1`, [APPT1]))).toMatch(/visit has started/);
+    }
+    expect((await as(db, U.reception1, `update appointments set status = 'arrived' where id = $1`, [APPT1])).error).toBeUndefined();
+    expect((await as(db, U.dentistA, `select sign_visit($1, $2::jsonb)`, [VISIT1, JSON.stringify([{ service_id: S.exam }])])).error).toBeUndefined();
+    const a = (await db.query(`select a.dentist_id = v.dentist_id and a.branch_id = v.branch_id and a.patient_id = v.patient_id ok, a.status
+      from appointments a join visits v on v.appointment_id = a.id where a.id = $1`, [APPT1])).rows[0];
+    expect(a).toEqual({ ok: true, status: "completed" });
   });
   it("баталгаажсан үзлэг, тэмдэглэлийг шууд үүсгэхгүй / no direct signed visit or record", async () => {
     expect(msg(await as(db, U.dentistA, `insert into visits (branch_id, patient_id, dentist_id, status, signed_at) values ($1,$2,$3,'signed',now())`, [B.b1, P.p2, U.dentistA]))).toMatch(/sign_visit/);
