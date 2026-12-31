@@ -1,23 +1,27 @@
 import React, { useState } from "react";
 import { useApp } from "../context.js";
-import { AST, DENTISTS, TODAY, dayLabel, iso } from "../data.js";
+import { AST, TODAY, dayLabel, iso } from "../data.js";
 import { Chip } from "../ui.jsx";
-import { ROW, SLOTS, fmt, fromMin, initials, invTotal, toMin, uname } from "../utils.js";
+import { ROW, fmt, fromMin, hoursOf, initials, invTotal, slotsFor, toMin, uname } from "../utils.js";
 
 /* ═══════════ ХУВААРЬ ═══════════ */
 export function Today() {
-  const { s, me, role, can, inBr, day, setDay, patient, setDrawer, setModal, invStatus, go, act, br } = useApp();
+  const { s, me, role, can, inBr, day, setDay, patient, setDrawer, setModal, invStatus, go, act, br, isDentist, dentists } = useApp();
+  const hrs = hoursOf(s.clinicHours, br, day), SLOTS = slotsFor(hrs), T0 = toMin(hrs[0]);
   const [drag, setDrag] = useState(null); const [over, setOver] = useState(null);
   const appts = s.appts.filter((a) => a.date === day && inBr(a) && (role !== "dentist" || a.dentistId === me.id));
-  const cols = role === "dentist" ? [me] : DENTISTS.filter((d) => br === "all" || d.branches.includes(br));
+  /* Идэвхгүй болсон эмчийн өмнө өгсөн цаг хуваарьт үлдэж, өөр эмчид чирж шилжүүлнэ; автоматаар цуцлахгүй
+     A deactivated dentist's existing bookings stay on the schedule for reassignment by drag; never auto-cancelled */
+  const gone = s.staff.filter((u) => !u.active && appts.some((a) => a.dentistId === u.id && !["cancelled", "no_show"].includes(a.status)));
+  const cols = role === "dentist" ? [me] : [...dentists.filter((d) => br === "all" || d.branches.includes(br)), ...gone];
   const shift = (n) => { const d = new Date(day + "T00:00:00"); d.setDate(d.getDate() + n); setDay(iso(d)); };
-  const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes(), showNow = day === TODAY && nowMin > 540 && nowMin < 1080;
+  const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes(), showNow = day === TODAY && nowMin > T0 && nowMin < toMin(hrs[1]);
   const live = appts.filter((a) => !["cancelled", "no_show"].includes(a.status));
   const waiting = appts.filter((a) => a.status === "arrived").sort((a, b) => (a.arrivedAt || 0) - (b.arrivedAt || 0));
   const newReq = s.requests.filter((r) => inBr(r) && r.status === "new");
   const unpaid = s.invoices.filter((i) => inBr(i) && invStatus(i) !== "paid");
   const wait = (a) => Math.max(0, Math.round((Date.now() - (a.arrivedAt || Date.now())) / 60000));
-  const load = (d) => Math.round(live.filter((a) => a.dentistId === d.id).reduce((t, a) => t + a.dur, 0) / 540 * 100);
+  const load = (d) => Math.round(live.filter((a) => a.dentistId === d.id).reduce((t, a) => t + a.dur, 0) / (toMin(hrs[1]) - T0) * 100);
   const drop = (d, t) => { if (drag) act.moveAppt(drag, d.id, t); setDrag(null); setOver(null); };
   return (
     <>
@@ -33,18 +37,18 @@ export function Today() {
         <div className="panel" style={{ overflowX: "auto" }}>
           <div className="sched" style={{ gridTemplateColumns: `52px repeat(${cols.length}, minmax(160px,1fr))`, minWidth: 52 + cols.length * 160 }}>
             <div className="hd tcol" />
-            {cols.map((d) => <div key={d.id} className="hd"><div className="av">{initials(d.name)}</div><div className="grow"><b>{d.name}</b><small>{d.title}</small><div className="meter" title={"Ачаалал " + load(d) + "%"}><i style={{ width: load(d) + "%" }} /></div></div></div>)}
+            {cols.map((d) => <div key={d.id} className="hd" style={d.active ? undefined : { opacity: 0.6 }}><div className="av">{initials(d.name)}</div><div className="grow"><b>{d.name}</b><small>{d.active ? d.title : "Идэвхгүй. Цагийг өөр эмч рүү чирж шилжүүлнэ"}</small><div className="meter" title={"Ачаалал " + load(d) + "%"}><i style={{ width: load(d) + "%" }} /></div></div></div>)}
             <div className="tcol">{SLOTS.map((t) => <div key={t} className="t">{t.endsWith("00") ? t : ""}</div>)}</div>
             {cols.map((d) => (
               <div key={d.id} className="col">
-                {SLOTS.map((t) => can.book
+                {SLOTS.map((t) => can.book && d.active
                   ? <button key={t} className={"slot can" + (over === d.id + t ? " over" : "")} aria-label={`${d.name}, ${t} цаг нэмэх`} onClick={() => setModal({ type: "appt", dentistId: d.id, time: t, date: day })}
                       onDragOver={(e) => { if (drag) { e.preventDefault(); setOver(d.id + t); } }} onDragLeave={() => setOver(null)} onDrop={(e) => { e.preventDefault(); drop(d, t); }}>{over === d.id + t ? t + " руу зөөх" : ""}</button>
                   : <div key={t} className="slot" />)}
-                {showNow && <div className="now" style={{ top: (nowMin - 540) / 30 * ROW }} />}
+                {showNow && <div className="now" style={{ top: (nowMin - T0) / 30 * ROW }} />}
                 {appts.filter((a) => a.dentistId === d.id).map((a) => (
-                  <button key={a.id} className={"ap " + a.status + (drag === a.id ? " drag" : "")} style={{ top: (toMin(a.time) - 540) / 30 * ROW + 2, height: a.dur / 30 * ROW - 4 }}
-                    draggable={can.desk && a.status === "confirmed"} onDragStart={(e) => { e.dataTransfer.setData("text/plain", a.id); e.dataTransfer.effectAllowed = "move"; setDrag(a.id); }} onDragEnd={() => { setDrag(null); setOver(null); }}
+                  <button key={a.id} className={"ap " + a.status + (drag === a.id ? " drag" : "")} style={{ top: (toMin(a.time) - T0) / 30 * ROW + 2, height: a.dur / 30 * ROW - 4 }}
+                    draggable={can.move(a) && a.status === "confirmed"} onDragStart={(e) => { e.dataTransfer.setData("text/plain", a.id); e.dataTransfer.effectAllowed = "move"; setDrag(a.id); }} onDragEnd={() => { setDrag(null); setOver(null); }}
                     onClick={() => setDrawer(a.patientId)}>
                     <b>{patient(a.patientId)?.name}</b>
                     <span>{a.time}–{fromMin(toMin(a.time) + a.dur)}, {a.type}</span>
@@ -64,7 +68,7 @@ export function Today() {
                 <div className="item" key={a.id}>
                   <div className="av">{initials(patient(a.patientId).name)}</div>
                   <div className="grow"><button className="link" onClick={() => setDrawer(a.patientId)}>{patient(a.patientId).name}</button><small>{uname(a.dentistId)}, {a.time}{a.tablet ? ". Таблетаар бүртгүүлсэн" : ""}</small></div>
-                  {role === "dentist" ? <button className="btn sm pri" onClick={() => act.startVisit(a)}>Үзлэг эхлүүлэх</button> : <Chip tone={wait(a) >= 15 ? "pink" : "gold"}>{wait(a)} мин</Chip>}
+                  {isDentist && a.dentistId === me.id ? <button className="btn sm pri" onClick={() => act.startVisit(a)}>Үзлэг эхлүүлэх</button> : <Chip tone={wait(a) >= 15 ? "pink" : "gold"}>{wait(a)} мин</Chip>}
                 </div>
               ))}
             </div>

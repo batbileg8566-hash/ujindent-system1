@@ -1,6 +1,6 @@
 import React from "react";
 import { useApp } from "../context.js";
-import { DENTISTS, METHODS, SRC, TODAY, WD, dayISO } from "../data.js";
+import { METHODS, SRC, TODAY, WD, dayISO } from "../data.js";
 import { fmt, invTotal } from "../utils.js";
 
 /* ═══════════ ТАЙЛАН ═══════════ */
@@ -10,7 +10,7 @@ export function Bars({ rows, money }) {
 }
 
 export function Reports() {
-  const { s, me, role, inBr } = useApp();
+  const { s, me, role, inBr, dentists } = useApp();
   const own = role === "dentist";
   const invs = s.invoices.filter((i) => inBr(i) && (!own || i.createdBy === me.id));
   const pays = s.payments.filter((y) => y.status === "confirmed" && invs.some((i) => i.id === y.invoiceId));
@@ -18,7 +18,7 @@ export function Reports() {
   const sum = (arr, f) => arr.reduce((t, x) => t + f(x), 0);
   const billed = sum(invs, invTotal), got = sum(pays, (y) => y.amount);
   const tod = appts.filter((a) => a.date === TODAY), todLive = tod.filter((a) => !["cancelled", "no_show"].includes(a.status));
-  const chairs = own ? 1 : DENTISTS.length;
+  const chairs = own ? 1 : dentists.length;
   const util = Math.round(sum(todLive, (a) => a.dur) / (chairs * 540) * 100);
   const noshow = appts.length ? Math.round(appts.filter((a) => a.status === "no_show").length / appts.length * 100) : 0;
   const todayIn = sum(pays.filter((y) => y.at === TODAY), (y) => y.amount);
@@ -37,7 +37,7 @@ export function Reports() {
       <div className="row" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))", gap: 16 }}>
         <div className="panel pad"><b>Сүүлийн 7 хоногийн орлого</b><div className="spark">{week.map(([l, v], i) => <div key={i} className={i === 6 ? "now" : ""}><i style={{ height: Math.max(3, v / wmax * 84) }} title={fmt(v)} /><span>{l}</span></div>)}</div></div>
         <div className="panel pad"><b>Орлого, төлбөрийн хэлбэрээр</b><div style={{ marginTop: 12 }}><Bars money rows={Object.entries(METHODS).map(([k, v]) => [v, sum(pays.filter((y) => y.method === k), (y) => y.amount)])} /></div></div>
-        {!own && <div className="panel pad"><b>Нэхэмжилсэн дүн, эмчээр</b><div style={{ marginTop: 12 }}><Bars money rows={DENTISTS.map((d) => [d.name, sum(invs.filter((i) => i.createdBy === d.id), invTotal)])} /></div></div>}
+        {!own && <div className="panel pad"><b>Нэхэмжилсэн дүн, эмчээр</b><div style={{ marginTop: 12 }}><Bars money rows={dentists.map((d) => [d.name, sum(invs.filter((i) => i.createdBy === d.id), invTotal)])} /></div></div>}
         <div className="panel pad"><b>Цаг, ирсэн сувгаар</b><div style={{ marginTop: 12 }}><Bars rows={Object.entries(SRC).map(([k, v]) => [v, appts.filter((a) => a.source === k).length])} /></div></div>
       </div>
     </>

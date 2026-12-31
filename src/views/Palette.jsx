@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useApp } from "../context.js";
-import { VIEWS } from "../data.js";
+import { ROLES, VIEWS } from "../data.js";
 import { Icon } from "../ui.jsx";
 import { phoneFmt } from "../utils.js";
 
@@ -14,7 +14,9 @@ export function Palette() {
     can.desk && { g: "Үйлдэл", l: "Шинэ өвчтөн бүртгэх", ic: "user", fn: () => { setPal(false); setModal({ type: "patient", name: q }); } },
     ...ROLES[role].views.map((v) => ({ g: "Очих", l: VIEWS[v][0], ic: VIEWS[v][1], fn: () => go(v) })),
   ].filter(Boolean).filter((a) => !k || a.l.toLowerCase().includes(k));
-  const pats = (k ? s.patients.filter((p) => (p.name + p.phone + p.no).toLowerCase().includes(k)) : s.patients.slice(0, 4))
+  /* Рентгенч утсаар хайхгүй, утас харахгүй / The radiologist neither sees nor searches phone numbers */
+  const hay = (p) => (role === "radiologist" ? p.name + " " + p.no : p.name + " " + p.phone + " " + p.no).toLowerCase();
+  const pats = (k ? s.patients.filter((p) => hay(p).includes(k)) : s.patients.slice(0, 4))
     .map((p) => ({ g: "Өвчтөн", l: p.name, r: role === "radiologist" ? p.no : phoneFmt(p.phone), ic: "user", fn: () => openPatient(p.id) }));
   const items = [...pats, ...acts];
   const sel = Math.min(i, items.length - 1);

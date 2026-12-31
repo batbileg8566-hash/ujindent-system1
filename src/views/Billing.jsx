@@ -30,7 +30,7 @@ export function Billing() {
             {[...list].sort((a, b) => order[invStatus(a)] - order[invStatus(b)]).map((i) => (
               <tr key={i.id}>
                 <td><button className="link" onClick={() => setDrawer(i.patientId)}>{patient(i.patientId).name}</button></td>
-                <td className="keep"><InvChip inv={i} /></td><td>{i.items.map((x) => svc(x).name).join(", ")}</td><td>{nice(i.date)}</td>
+                <td className="keep"><InvChip inv={i} /></td><td>{i.items.map((x) => svc(x.serviceId).name).join(", ")}</td><td>{nice(i.date)}</td>
                 <td className="num">{fmt(invTotal(i))}</td><td className="num">{fmt(paidOf(i.id))}</td>
                 <td className="keep num">{invStatus(i) !== "paid" && can.takePay && <button className="btn sm pri" onClick={() => setModal({ type: "pay", id: i.id })}>Төлбөр авах</button>}</td>
               </tr>
@@ -61,7 +61,7 @@ export function PayModal({ inv }) {
         <h2>Төлбөр авах</h2>
         <div>
           <b>{patient(inv.patientId).name}</b>
-          {inv.items.map((id, i) => <div key={i} className="flex" style={{ justifyContent: "space-between", padding: "4px 0", flexWrap: "nowrap" }}><span>{svc(id).name}</span><span className="num">{fmt(svc(id).price)}</span></div>)}
+          {inv.items.map((x, i) => <div key={i} className="flex" style={{ justifyContent: "space-between", padding: "4px 0", flexWrap: "nowrap" }}><span>{svc(x.serviceId).name}</span><span className="num">{fmt(x.price)}</span></div>)}
           <div className="flex" style={{ justifyContent: "space-between", borderTop: "1px solid var(--line)", paddingTop: 8, marginTop: 4 }}><b>Төлөх үлдэгдэл</b><b className="serif" style={{ fontSize: 22, fontWeight: 400 }}>{fmt(rest)}</b></div>
         </div>
         <div className="seg full">{Object.entries(METHODS).map(([k, v]) => <button key={k} className={method === k ? "on" : ""} onClick={() => { setMethod(k); setQr(false); }}>{v}</button>)}</div>
@@ -72,7 +72,7 @@ export function PayModal({ inv }) {
           : <>
             <Fld label="Авсан дүн"><input value={amt} inputMode="numeric" onChange={(e) => setAmt(e.target.value.replace(/\D/g, ""))} /></Fld>
             {n > rest && <div className="err" role="alert">Үлдэгдлээс их дүн оруулж болохгүй.</div>}
-            {n > 0 && n < rest && <p className="hint">Хэсэгчилсэн төлбөр. Үлдэх {fmt(rest - n)}. И-Баримт бүрэн төлөгдсөний дараа гарна.</p>}
+            {n > 0 && n < rest && <p className="hint">Хэсэгчилсэн төлбөр. Үлдэх {fmt(rest - n)}. Энэ төлбөрт И-Баримт тусдаа гарна.</p>}
             <div className="acts"><button className="btn" onClick={() => setModal(null)}>Болих</button><button className="btn pri" disabled={bad} onClick={() => act.pay(inv, method, n)}>Төлбөр бүртгэх</button></div>
           </>}
       </div>
